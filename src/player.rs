@@ -1,11 +1,11 @@
 //! Soloist and what plays: starting it, its WebSocket's news, the sound
-//! into TV OS's stream, and starting music from the screens.
+//! into Matte's stream, and starting music from the screens.
 
 use crate::nav::Page;
 use crate::{exe_dir, post, Encore};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tvos_app::Tone;
+use matte_app::Tone;
 use tvos_encore::audio::{self, SinkCall};
 use tvos_encore::catalog::{self, Item, Kind};
 use tvos_encore::manager::{self, Ask, Config, Manager, Status};
@@ -84,7 +84,7 @@ pub fn expiry_text(days: i64) -> String {
 }
 
 /// Where Soloist's builds go: Encore's own folder, next to bin/ and lib/.
-/// TV OS runs programs only from apps' folders, never from their data.
+/// Matte runs programs only from apps' folders, never from their data.
 fn builds_dir() -> PathBuf {
     exe_dir().join("../soloist")
 }
@@ -98,8 +98,8 @@ impl Encore {
             Ok(s) => self.player.audio = Some(s),
             Err(err) => log::error!("encore: the sound socket: {err}"),
         }
-        if !self.app.has_feature(tvos_app::audio::FEATURE) {
-            log::warn!("encore: this TV OS has no audio streams; Soloist's sound goes nowhere");
+        if !self.app.has_feature(matte_app::audio::FEATURE) {
+            log::warn!("encore: this Matte has no audio streams; Soloist's sound goes nowhere");
         }
         let config = Config {
             data: data.to_path_buf(),
@@ -137,7 +137,7 @@ impl Encore {
 
     /// What the manager says about Soloist.
     pub fn status(&mut self, s: Status) {
-        if let (Status::Running { ws, .. }, false) = (&s, tvos_app::headless()) {
+        if let (Status::Running { ws, .. }, false) = (&s, matte_app::headless()) {
             let addr = *ws;
             self.player.playback = Playback::default();
             self.player.client = Some(ws::Client::spawn(addr, |n| post(move |e| e.news(n))));
@@ -284,7 +284,7 @@ impl Encore {
     /// Start `play`; `at_ms` into its first song or episode (an episode
     /// resuming).
     pub fn play(&mut self, play: Play, fallback: String, shuffle: bool, at_ms: u64) {
-        if !self.player.playback.logged_in && !tvos_app::headless() {
+        if !self.player.playback.logged_in && !matte_app::headless() {
             self.app.flash(format!("Pick “{}” once in Spotify on your phone first", self.player.device_name), Tone::Warning);
             return;
         }
@@ -298,7 +298,7 @@ impl Encore {
             e.player.send(Command::PlayUri(fallback));
             e.player.send(Command::SetShuffle(shuffle));
         };
-        if !self.account.signed_in() || tvos_app::headless() {
+        if !self.account.signed_in() || matte_app::headless() {
             soloist(self);
         } else {
             let name = self.player.device_name.clone();

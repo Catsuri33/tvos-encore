@@ -8,7 +8,7 @@
 
 use slint::{Rgb8Pixel, SharedPixelBuffer};
 use std::collections::{HashMap, HashSet, VecDeque};
-use tvos_app::CacheStorage;
+use matte_app::CacheStorage;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Size {

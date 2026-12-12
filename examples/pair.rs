@@ -1,6 +1,6 @@
 //! Encore's phone setup, run from a terminal instead of a TV: the same QR
 //! code, the same relay, a real Spotify sign-in. Handy to try the phone
-//! page without TV OS, as a TV that has no Spotify app yet sees it.
+//! page without Matte, as a TV that has no Spotify app yet sees it.
 //!
 //!   cargo run --example pair                  a new TV: the phone walks you
 //!                                             through making your app

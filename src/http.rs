@@ -3,7 +3,7 @@
 //! One agent for the whole app, so connections to a host stay open and
 //! are reused: a cover or a page after the first costs no new TLS
 //! handshake, which on a TV box is most of a small request's time.
-//! (Soloist's download goes through TV OS's client, for its ETag cache;
+//! (Soloist's download goes through Matte's client, for its ETag cache;
 //! the pairing relay's long poll has its own agent, for its long reads.)
 
 use std::io::Read;

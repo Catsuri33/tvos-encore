@@ -1,5 +1,5 @@
 //! Soloist's sound, from the bridge (`pulse-bridge`, over a Unix socket)
-//! to TV OS's audio stream (docs/apps/audio.md in TV OS).
+//! to Matte's audio stream (docs/apps/audio.md in Matte).
 //!
 //! Two threads per connection: one reads the bridge's frames and acts on
 //! the controls at once (pause, resume, a flush), the other writes the
@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tvos_app::audio::Writer;
+use matte_app::audio::Writer;
 
 /// What the bridge's streams ask of the system's audio stream. In the
 /// app, these are `App::audio_*`; the stream's pipe comes back through
@@ -122,7 +122,7 @@ fn serve(shared: Arc<Shared>, mut conn: UnixStream) {
         match frame {
             Frame::Start { rate, channels } => {
                 if !(8_000..=192_000).contains(&rate) || !(1..=8).contains(&channels) {
-                    log::warn!("encore: a stream TV OS can't play: {rate} Hz, {channels} channels");
+                    log::warn!("encore: a stream Matte can't play: {rate} Hz, {channels} channels");
                     format = None;
                     gen = shared.begin(None);
                     continue;

@@ -2,7 +2,7 @@
 //! Soloist uses (its threaded main loop, a context, playback streams, their
 //! timing and volume), with no PulseAudio behind it. A playback stream
 //! connects to Encore's socket ([`wire`]) and sends its samples there as
-//! signed 16-bit, at the stream's volume; Encore plays them through TV OS's
+//! signed 16-bit, at the stream's volume; Encore plays them through Matte's
 //! audio stream.
 //!
 //! Found through `LD_LIBRARY_PATH` by the Soloist process only. The

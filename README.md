@@ -1,10 +1,10 @@
-# Encore for TV OS
+# Encore for Matte
 
-Spotify on a [TV OS](https://github.com/RichardDorian/tvos) box, made for
+Spotify on a [Matte](https://github.com/RichardDorian/Matte) box, made for
 the remote. Browse your music, search Spotify, open an album, an artist
 or a podcast and play it on the TV, or pick the TV in Spotify on your
 phone like any speaker. The sound is Spotify's own player, **Soloist**,
-going through TV OS's audio.
+going through Matte's audio.
 
 Every picture below is the real app, rendered headlessly from made-up
 music (`tools/screenshots.sh`): no VM, no Spotify account, no network.
@@ -50,7 +50,7 @@ while it plays, so starting it again resumes there, a few seconds back
 (from the start once it was played to the end). Episodes Encore hasn't
 played take Spotify's own resume point. Their rows show what's left
 with a thin bar, or Played; Home has **Continue Listening** with the
-ones under way, and so does TV OS's Home row.
+ones under way, and so does Matte's Home row.
 
 | A podcast's episodes | Continue Listening |
 | --- | --- |
@@ -69,9 +69,9 @@ podcasts.
 | --- | --- |
 | ![Recent searches](docs/screenshots/search-start.png) | ![Your library](docs/screenshots/library.png) |
 
-## On TV OS's Home
+## On Matte's Home
 
-Encore puts one row on TV OS's Home, under the apps, that stays there
+Encore puts one row on Matte's Home, under the apps, that stays there
 while Encore is closed: **Recently Played**, podcasts under way first,
 then what played on the TV, then what the account played elsewhere
 (**Your Playlists** until anything has played). It's up to date the
@@ -79,7 +79,7 @@ moment a song changes, so going Home right after shows it. Each card is
 the cover on its own blurred colours. OK on a card opens Encore right
 there: a playlist, an album or a podcast on its page, a song playing.
 Encore also opens `spotify:` URIs and `open.spotify.com` links that
-other apps hand to TV OS. Forgetting the account takes the row away.
+other apps hand to Matte. Forgetting the account takes the row away.
 
 ## Setting up
 
@@ -123,7 +123,7 @@ network.
 | --- | --- |
 | ![Pick the TV once](docs/screenshots/pair.png) | ![Settings](docs/screenshots/settings.png) |
 
-In TV OS's virtual machine (`just run-qemu`), the VM sits on libvirt's
+In Matte's virtual machine (`just run-qemu`), the VM sits on libvirt's
 `virbr0` bridge with the host, so Spotify on the host sees the TV's
 Spotify Connect speaker over mDNS. Phones on the LAN don't reach that
 bridge: pick the TV from Spotify on the host.
@@ -162,25 +162,25 @@ is no client secret anywhere, and the refresh token stays on the TV.
   checks for a new build every three days and keeps the last one that
   worked. A build stops working 90 days after it was made; Encore warns
   two weeks before if it can't update.
-- **The sound goes through TV OS's player**, like a video's: the output
+- **The sound goes through Matte's player**, like a video's: the output
   you chose, Bluetooth, volume, delay. Soloist plays through PulseAudio,
-  which TV OS doesn't have; Encore carries its own `lib/libpulse.so.0`
+  which Matte doesn't have; Encore carries its own `lib/libpulse.so.0`
   ([pulse-bridge](pulse-bridge/)), the part of PulseAudio's API Soloist
-  uses, handing the samples to a TV OS live audio stream. Only Soloist
+  uses, handing the samples to a Matte live audio stream. Only Soloist
   loads it.
 - **Fast on a TV.** The screen's lists are models Encore keeps and changes
   row by row, so a key press moves the focus and rebuilds nothing. Covers
   are fetched four at a time off the UI thread, only near the focus,
   decoded at the size they're drawn, and cached. Only geometry animates,
-  on TV OS's motion curve, and Reduce Motion is honoured.
-- **The music stops when you leave Encore.** TV OS apps run only while
+  on Matte's motion curve, and Reduce Motion is honoured.
+- **The music stops when you leave Encore.** Matte apps run only while
   they're on screen.
 
 The code: `src/main.rs` (state, Soloist, the Web API), `src/nav.rs`
 (pages and the remote), `src/draw.rs` (the screen), `src/images.rs`
 (covers), `src/spotify.rs` (the Web API), `ui/main.slint` (the window).
 
-It needs a TV OS with audio streams for apps (decision 0041 in TV OS).
+It needs a Matte with audio streams for apps (decision 0041 in Matte).
 
 ## The remote
 
@@ -194,7 +194,7 @@ It needs a TV OS with audio streams for apps (decision 0041 in TV OS).
 
 ## Install
 
-From TV OS: **App Store** > Encore > Install. Or add this repository in
+From Matte: **App Store** > Encore > Install. Or add this repository in
 **App Store > Repositories > Add**: `GhadiSaab/tvos-encore`.
 
 ## Build
@@ -211,7 +211,7 @@ the WebSocket API and plays a tone through the bridge. It isn't packaged.
 Running Encore with `ENCORE_SOLOIST=/path/to/soloist` uses that Soloist
 instead of downloading one.
 
-`cargo run --example pair` runs the phone setup without TV OS: it prints
+`cargo run --example pair` runs the phone setup without Matte: it prints
 the QR code in the terminal and signs in for real. With no
 `--client-id`, the phone page shows what a new TV shows: the guide to
 making your Spotify app. `--key` asks for a Soloist key too (it is

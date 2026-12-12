@@ -1,3 +1,3 @@
 fn main() {
-    tvos_app_build::compile("ui/main.slint");
+    matte_app_build::compile("ui/main.slint");
 }

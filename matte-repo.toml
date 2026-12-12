@@ -1,0 +1,29 @@
+# This repository as a Matte app repository (Matte's
+# docs/apps/repository.md): in the App Store, Repositories > Add, type
+# GhadiSaab/tvos-encore. Matte's own repository lists Encore too.
+
+format = 1
+name = "Encore for Matte"
+description = "Your Spotify music on the TV: Home shelves, search, your library, albums, artists, playlists and podcasts, Now Playing and Up Next, all with the remote. Or pick the TV in Spotify on your phone like any speaker. The sound is Spotify's own Soloist player through Matte's audio. Set up once by scanning a code with your phone, on any network. Music stops when you leave the app."
+homepage = "https://github.com/GhadiSaab/tvos-encore"
+
+[[apps]]
+id = "dev.ghadisaab.encore"
+source = "github:GhadiSaab/tvos-encore"
+name = "Encore"
+summary = "Spotify on the TV, made for the remote"
+description = "Your Spotify music on the TV: Home shelves, search, your library, albums, artists, playlists and podcasts, Now Playing and Up Next, all with the remote. Or pick the TV in Spotify on your phone like any speaker. The sound is Spotify's own Soloist player through Matte's audio. Set up once by scanning a code with your phone, on any network. Music stops when you leave the app."
+color = "#1DB954"
+mono = "En"
+icon = "encore-tile.png"
+screenshots = [
+    "docs/screenshots/home.png",
+    "docs/screenshots/playing.png",
+    "docs/screenshots/album.png",
+    "docs/screenshots/search.png",
+    "docs/screenshots/artist.png",
+    "docs/screenshots/library.png",
+    "docs/screenshots/queue.png",
+    "docs/screenshots/setup.png",
+]
+categories = ["music"]

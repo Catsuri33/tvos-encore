@@ -1,6 +1,6 @@
 # On a tag vX.Y.Z: check that Cargo.toml and app.toml say X.Y.Z, build the
-# package TV OS's App Store installs, and publish it with its SHA-256 and
-# tvos-package.toml (how the App Store finds it) as a GitHub release whose
+# package Matte's App Store installs, and publish it with its SHA-256 and
+# matte-package.toml (how the App Store finds it) as a GitHub release whose
 # notes are the tag's section of CHANGELOG.md.
 name: Release
 
@@ -36,7 +36,7 @@ jobs:
             echo
             echo "### Install"
             echo
-            echo "From TV OS: **App Store** > Encore > Install."
+            echo "From Matte: **App Store** > Encore > Install."
             echo
             echo "By hand: unpack the archive into \`/data/apps/dev.ghadisaab.encore/\` on the box's data partition and restart it."
             echo

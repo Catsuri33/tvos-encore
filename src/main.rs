@@ -1,7 +1,7 @@
-//! Encore: Spotify on TV OS (decision 0041 in TV OS).
+//! Encore: Spotify on Matte (decision 0041 in Matte).
 //!
 //! Spotify's Soloist plays: Encore downloads and runs it, hands its sound
-//! to TV OS's audio stream and is its screen. Around it, a TV music app on
+//! to Matte's audio stream and is its screen. Around it, a TV music app on
 //! Spotify's Web API: Home, Search, the library, albums, playlists,
 //! artists and podcasts, Now Playing and Up Next.
 //!
@@ -31,7 +31,7 @@ use music::Music;
 use nav::{Nav, Page};
 use player::Player;
 use std::cell::RefCell;
-use tvos_app::{AudioEvent, Event, TextRequest};
+use matte_app::{AudioEvent, Event, TextRequest};
 use tvos_encore::catalog::{self, Item, Library};
 use tvos_encore::error::Result;
 use tvos_encore::{oauth, spotify};
@@ -48,7 +48,7 @@ pub enum Input {
 }
 
 pub struct Encore {
-    pub app: tvos_app::App,
+    pub app: matte_app::App,
     pub ui: EncoreWindow,
 
     pub player: Player,
@@ -59,7 +59,7 @@ pub struct Encore {
     pub images: Images,
     /// The focus resting on a tile: its page is fetched ahead.
     dwell: slint::Timer,
-    /// Encore's rows on TV OS's Home.
+    /// Encore's rows on Matte's Home.
     home: home::Home,
     /// The tabs' rows as last made, and what they were made from.
     rows: RefCell<Option<(nav::RowsKey, std::rc::Rc<Vec<nav::Row>>)>>,
@@ -103,7 +103,7 @@ fn post(f: impl FnOnce(&mut Encore) + Send + 'static) {
 }
 
 fn main() {
-    let app = match tvos_app::start() {
+    let app = match matte_app::start() {
         Ok(a) => a,
         Err(e) => {
             eprintln!("tvos-encore: {e}");
@@ -148,7 +148,7 @@ fn main() {
     };
     ENCORE.with(|e| *e.borrow_mut() = Some(encore));
 
-    if tvos_app::headless() {
+    if matte_app::headless() {
         // No Soloist, no network: the screens, with made-up states
         // (src/demo.rs).
         with(|e| {
@@ -223,7 +223,7 @@ impl Encore {
             }
             Event::Audio(AudioEvent::Ended { error: Some(err) }) => {
                 // The player stopped it: tell the phone it is paused.
-                self.app.flash(err, tvos_app::Tone::Warning);
+                self.app.flash(err, matte_app::Tone::Warning);
                 self.player.send(tvos_encore::soloist::Command::Pause);
             }
             Event::TextEntered { id, text } => self.text_entered(id, text),
@@ -310,7 +310,7 @@ impl Encore {
         job: impl FnOnce(&spotify::Api) -> Result<T> + Send + 'static,
         done: impl FnOnce(&mut Encore, Result<T>) + Send + 'static,
     ) {
-        if !self.account.signed_in() || tvos_app::headless() {
+        if !self.account.signed_in() || matte_app::headless() {
             return;
         }
         let session = self.account.session.clone();
@@ -333,7 +333,7 @@ impl Encore {
 
     /// Fetch the covers asked for since the last time, nearest first.
     pub fn fetch_pictures(&mut self) {
-        if tvos_app::headless() || !self.visible {
+        if matte_app::headless() || !self.visible {
             return;
         }
         for (url, size) in self.images.start() {

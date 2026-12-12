@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- Encore runs on Matte, TV OS's new name: it is built with `matte-app`,
+  and a release publishes `matte-package.toml` (what Matte's App Store
+  reads) instead of `tvos-package.toml`. The repository file is
+  `matte-repo.toml`.
+- Matte's palette: Encore's screens take the new text colour.
+
 ## [0.6.1] - 2026-12-09
 
 - One row on TV OS's Home instead of two: **Recently Played** (the

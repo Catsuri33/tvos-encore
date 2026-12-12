@@ -1,4 +1,4 @@
-//! Soloist, looked after (decision 0041 in TV OS): downloaded from
+//! Soloist, looked after (decision 0041 in Matte): downloaded from
 //! Spotify's CDN into Encore's data (it may not be redistributed), checked
 //! for a new build every few days, started with its WebSocket on
 //! `127.0.0.1` and its sound through Encore's bridge, started again if it
@@ -41,7 +41,7 @@ pub struct Config {
     /// Encore's data directory.
     pub data: PathBuf,
     /// Where downloaded Soloist builds go: in Encore's own folder
-    /// (/data/apps/<id>), the one place TV OS lets an app run programs
+    /// (/data/apps/<id>), the one place Matte lets an app run programs
     /// from (the rest of /data is noexec).
     pub builds: PathBuf,
     /// Where the package's `libpulse.so.0` is.
@@ -192,7 +192,7 @@ fn read_key(p: &Paths) -> Option<String> {
 
 // --- Certificates -------------------------------------------------------------
 
-/// The Mozilla roots as PEM, for Soloist's `SSL_CERT_FILE`: TV OS has no CA
+/// The Mozilla roots as PEM, for Soloist's `SSL_CERT_FILE`: Matte has no CA
 /// bundle of its own.
 pub fn roots_pem() -> String {
     use base64::Engine;
@@ -336,7 +336,7 @@ struct Run {
     paths: Paths,
     rx: Receiver<Ask>,
     status: Box<dyn Fn(Status) + Send>,
-    http: tvos_http::Client,
+    http: matte_http::Client,
     child: Option<Child>,
     started_at: Instant,
     /// Starts that failed in a row.
@@ -354,7 +354,7 @@ impl Run {
             paths,
             rx,
             status,
-            http: tvos_http::Client::new(Duration::from_secs(10), Duration::from_secs(600)),
+            http: matte_http::Client::new(Duration::from_secs(10), Duration::from_secs(600)),
             child: None,
             started_at: Instant::now(),
             failures: 0,
@@ -523,11 +523,11 @@ impl Run {
         // A first look: has it changed?
         let fetched = self.http.get_cached(&self.config.url, &Vec::new(), ARCHIVE_LIMIT, etag).map_err(|e| e.to_string())?;
         let (bytes, etag) = match fetched {
-            tvos_http::Fetched::NotModified => {
+            matte_http::Fetched::NotModified => {
                 mark_checked(&self.paths);
                 return Ok(false);
             }
-            tvos_http::Fetched::Body { bytes, etag, .. } => (bytes, etag),
+            matte_http::Fetched::Body { bytes, etag, .. } => (bytes, etag),
         };
         if show {
             self.tell(Status::Downloading { bytes: bytes.len() as u64 });

@@ -1,5 +1,5 @@
 //! Encore's parts that aren't its screen: Soloist's WebSocket API, the
-//! manager that downloads and runs Soloist, the bridge's sound into TV OS's
+//! manager that downloads and runs Soloist, the bridge's sound into Matte's
 //! audio stream, and the phone's setup page.
 
 pub mod audio;

@@ -1,6 +1,6 @@
-# Encore, an installed TV OS app (docs/apps/manifest.md in TV OS): the TV
+# Encore, an installed Matte app (docs/apps/manifest.md in Matte): the TV
 # as a Spotify Connect speaker. The release package puts this file next to
-# bin/, lib/ and the pictures. It needs a TV OS with audio streams
+# bin/, lib/ and the pictures. It needs a Matte with audio streams
 # (decision 0041 there).
 id = "dev.ghadisaab.encore"
 name = "Encore"
@@ -8,7 +8,7 @@ version = "0.6.1"
 exec = "bin/tvos-encore"
 color = "#1DB954"
 mono = "En"
-# Spotify URIs and share links open in Encore: its cards on TV OS's Home
+# Spotify URIs and share links open in Encore: its cards on Matte's Home
 # give spotify: URIs.
 handles = ["spotify", "https://open.spotify.com"]
 # The banner (16:9), filling the tile.

@@ -4,7 +4,7 @@
 use crate::Encore;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
-use tvos_app::Tone;
+use matte_app::Tone;
 use tvos_encore::catalog::{Item, Kind, Library};
 use tvos_encore::episodes::Episodes;
 use tvos_encore::error::{Error, Result};
@@ -170,7 +170,7 @@ impl Encore {
         search.searching = true;
         search.results.clear();
         self.music.touch();
-        if tvos_app::headless() {
+        if matte_app::headless() {
             return self.found(Ok(crate::demo::search(&query)));
         }
         self.web(move |api| api.search(&query), |e, r| e.found(r));

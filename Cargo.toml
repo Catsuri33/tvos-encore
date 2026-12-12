@@ -1,6 +1,6 @@
 [package]
 name = "tvos-encore"
-description = "Encore for TV OS: the TV as a Spotify Connect speaker, with Spotify's Soloist player"
+description = "Encore for Matte: the TV as a Spotify Connect speaker, with Spotify's Soloist player"
 version = "0.6.1"
 edition = "2021"
 rust-version = "1.96"
@@ -15,14 +15,14 @@ publish = false
 members = [".", "pulse-bridge"]
 
 [dependencies]
-# The TV OS app SDK, at the commit of TV OS with audio streams (decision
+# The Matte app SDK, at the commit of Matte with audio streams (decision
 # 0041 there). Bump the three together.
-tvos-app = { git = "https://github.com/GhadiSaab/tvos", rev = "2ad89a3e5b1ec5849442547668415a58c1e454b3" }
-tvos-http = { git = "https://github.com/GhadiSaab/tvos", rev = "2ad89a3e5b1ec5849442547668415a58c1e454b3" }
+matte-app = { git = "https://github.com/RichardDorian/Matte", rev = "24735dcc9c25071bc6675123f688ca8f47c0d928" }
+matte-http = { git = "https://github.com/RichardDorian/Matte", rev = "24735dcc9c25071bc6675123f688ca8f47c0d928" }
 # The UI's generated code uses slint directly: the same version as the SDK.
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2"] }
 # Not used directly: loads fontconfig at run time in Slint's font stack
-# instead of linking it (TV OS ships no fontconfig).
+# instead of linking it (Matte ships no fontconfig).
 fontique = { version = "0.12", default-features = false, features = ["fontconfig-dlopen"] }
 # The bridge's wire format, shared.
 pulse-bridge = { path = "pulse-bridge" }
@@ -35,7 +35,7 @@ tungstenite = { version = "0.24", default-features = false, features = ["handsha
 # Soloist's release archive.
 flate2 = "1"
 tar = "0.4"
-# The certificates Soloist checks Spotify's with: TV OS has no CA bundle,
+# The certificates Soloist checks Spotify's with: Matte has no CA bundle,
 # so Encore writes the Mozilla roots for it.
 webpki-root-certs = "1"
 base64 = "0.22"
@@ -50,7 +50,7 @@ ureq = { version = "2.12", default-features = false, features = ["tls"] }
 url = "2"
 
 [build-dependencies]
-tvos-app-build = { git = "https://github.com/GhadiSaab/tvos", rev = "2ad89a3e5b1ec5849442547668415a58c1e454b3" }
+matte-app-build = { git = "https://github.com/RichardDorian/Matte", rev = "24735dcc9c25071bc6675123f688ca8f47c0d928" }
 
 [dev-dependencies]
 png = "0.18"

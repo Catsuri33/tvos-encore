@@ -1,5 +1,5 @@
-//! Encore on TV OS's Home: one row, of what played (or, before anything
-//! did, the viewer's playlists), like an app's Top Shelf (TV OS's
+//! Encore on Matte's Home: one row, of what played (or, before anything
+//! did, the viewer's playlists), like an app's Top Shelf (Matte's
 //! docs/apps/content.md). The shell keeps it while Encore isn't running;
 //! OK on a card opens its Spotify URI back in Encore (`Event::Open`).
 //!
@@ -13,7 +13,7 @@
 use crate::{post, Encore};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use tvos_app::{Channel, ChannelKind, ContentItem, Tone};
+use matte_app::{Channel, ChannelKind, ContentItem, Tone};
 use tvos_encore::catalog::{self, Item, Kind};
 use tvos_encore::episodes::{Episodes, Progress};
 use tvos_encore::spotify::Catalog;
@@ -88,7 +88,7 @@ impl Encore {
     /// Bring Home's row up to date: after something played, the library
     /// loaded, a sign-out, forgetting the account, and on the way out.
     pub fn publish_home(&mut self) {
-        if tvos_app::headless() {
+        if matte_app::headless() {
             return;
         }
         // The playlists' row of Encore 0.6.0, kept by the shell.

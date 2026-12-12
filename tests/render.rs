@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const FOCUS: [u8; 3] = [0xFF, 0xFF, 0xFF];
-const TEXT: [u8; 3] = [0xF3, 0xF5, 0xF8];
+// Matte's text colour (Chalk, #F2EEE7).
+const TEXT: [u8; 3] = [0xF2, 0xEE, 0xE7];
 const GREEN: [u8; 3] = [0x1D, 0xB9, 0x54];
 
 fn dir() -> PathBuf {

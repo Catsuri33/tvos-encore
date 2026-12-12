@@ -4,7 +4,7 @@
 
 use crate::nav::Page;
 use crate::{post, Encore};
-use tvos_app::Tone;
+use matte_app::Tone;
 use tvos_encore::catalog::{self, Library};
 use tvos_encore::error::Error;
 use tvos_encore::manager::{self, Ask, Status};
@@ -87,7 +87,7 @@ impl Encore {
     /// Listen for the phone, asking it for `steps`.
     fn pair(&mut self, steps: Steps) {
         self.account.pairing = None;
-        if tvos_app::headless() {
+        if matte_app::headless() {
             self.account.url = crate::demo::PAIR_URL.into();
             return;
         }

@@ -10,7 +10,7 @@ use crate::music::Search;
 use crate::Encore;
 use slint::Global;
 use std::rc::Rc;
-use tvos_app::{Action, Tone};
+use matte_app::{Action, Tone};
 use tvos_encore::catalog::{Item, Kind};
 use tvos_encore::manager::{Ask, Status};
 use tvos_encore::soloist::{Command, Repeat};
@@ -457,7 +457,7 @@ impl Encore {
         }
         let cache = self.app.cache_storage().clone();
         let Some(Page::Detail(d)) = self.nav.pages.last_mut() else { return };
-        if tvos_app::headless() {
+        if matte_app::headless() {
             d.data = Some(crate::demo::detail(&d.item));
             return;
         }

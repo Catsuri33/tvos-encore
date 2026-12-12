@@ -1,7 +1,7 @@
 //! Encore's parts together, with the made-up Soloist (`fake-soloist`): the
 //! manager hands it the key and starts it, the client talks to its
 //! WebSocket, and its tone comes through the real `libpulse.so.0` (the
-//! bridge, loaded by its soname) into a pipe, as TV OS's player would read.
+//! bridge, loaded by its soname) into a pipe, as Matte's player would read.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};

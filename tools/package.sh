@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the release package TV OS installs (its App Store unpacks it into
+# Build the release package Matte installs (its App Store unpacks it into
 # /data/apps/<id>): a tar.gz holding, at its root,
 #
 #   app.toml             the manifest (exec = "bin/tvos-encore")
@@ -12,8 +12,8 @@
 # Soloist itself is not in it: Spotify doesn't allow redistributing it, so
 # Encore downloads it from Spotify on the TV.
 #
-# Next to it: its SHA-256, and tvos-package.toml, what the App Store reads
-# in the latest release (TV OS's docs/apps/package.md).
+# Next to it: its SHA-256, and matte-package.toml, what the App Store reads
+# in the latest release (Matte's docs/apps/package.md).
 # Usage: tools/package.sh [target-triple]
 set -eu
 cd "$(dirname "$0")/.."
@@ -30,12 +30,12 @@ out="target/$target/release"
 for bin in "$out/tvos-encore" "$out/libpulse.so"; do
     extra=$(objdump -p "$bin" | awk '/NEEDED/ { print $2 }' | grep -Ev '^(libc|libm|libgcc_s|ld-linux-x86-64)\.so' || true)
     if [ -n "$extra" ]; then
-        echo "$bin needs libraries TV OS doesn't ship: $extra" >&2
+        echo "$bin needs libraries Matte doesn't ship: $extra" >&2
         exit 1
     fi
 done
 # The box's loader is /lib64/ld-linux-x86-64.so.2 (a build on NixOS points
-# at /nix/store: link with a cross toolchain, e.g. TV OS's Buildroot one,
+# at /nix/store: link with a cross toolchain, e.g. Matte's Buildroot one,
 # through CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER).
 interp=$(readelf -p .interp "$out/tvos-encore" 2>/dev/null | awk '/ld-linux/ { print $NF }')
 if [ "$interp" != "/lib64/ld-linux-x86-64.so.2" ]; then
@@ -62,8 +62,8 @@ tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 \
 
 arch=${target%%-*}
 id=$(sed -n 's/^id = "\(.*\)"$/\1/p' app.toml)
-cat > dist/tvos-package.toml <<PACKAGE
-# The package of this release, for TV OS's App Store (docs/apps/package.md).
+cat > dist/matte-package.toml <<PACKAGE
+# The package of this release, for Matte's App Store (docs/apps/package.md).
 format = 1
 id = "$id"
 version = "$version"
@@ -75,4 +75,4 @@ size = $(stat -c %s "dist/$name.tar.gz")
 sha256 = "$(cut -d' ' -f1 "dist/$name.tar.gz.sha256")"
 PACKAGE
 echo "dist/$name.tar.gz"
-cat dist/tvos-package.toml
+cat dist/matte-package.toml
