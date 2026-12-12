@@ -98,7 +98,7 @@ fn encore_runs_soloist_talks_to_it_and_plays_its_sound() {
     let s = server.clone();
     std::thread::spawn(move || {
         while let Ok(p) = prx.recv() {
-            s.started(p);
+            s.started(audio::Pipe::Path(p));
         }
     });
 
@@ -111,6 +111,8 @@ fn encore_runs_soloist_talks_to_it_and_plays_its_sound() {
         pulse_socket: socket.clone(),
         device_name: "Test TV".into(),
         soloist: Some(PathBuf::from(env!("CARGO_BIN_EXE_fake-soloist"))),
+        // As sandboxed: from a copy in memory.
+        from_memory: true,
         url: String::new(),
     };
     let mut m = Manager::spawn(config, move |st| {

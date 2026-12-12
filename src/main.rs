@@ -1,5 +1,8 @@
 //! Encore: Spotify on Matte (decision 0041 in Matte).
 //!
+//! The same program runs installed the old way (`matte-app`) or sandboxed
+//! (an OCI app on `matte-sdk`): `host.rs` is the difference.
+//!
 //! Spotify's Soloist plays: Encore downloads and runs it, hands its sound
 //! to Matte's audio stream and is its screen. Around it, a TV music app on
 //! Spotify's Web API: Home, Search, the library, albums, playlists,
@@ -19,19 +22,24 @@ mod account;
 mod demo;
 mod draw;
 mod home;
+mod host;
 mod images;
 mod music;
 mod nav;
+// Matte's file as it is: `platform::app` goes unused here.
+#[allow(dead_code)]
+mod platform;
 mod player;
 mod work;
 
 use account::Account;
+use host::{Event, Host};
 use images::Images;
 use music::Music;
 use nav::{Nav, Page};
 use player::Player;
 use std::cell::RefCell;
-use matte_app::{AudioEvent, Event, TextRequest};
+use matte_app::TextRequest;
 use tvos_encore::catalog::{self, Item, Library};
 use tvos_encore::error::Result;
 use tvos_encore::{oauth, spotify};
@@ -48,7 +56,7 @@ pub enum Input {
 }
 
 pub struct Encore {
-    pub app: matte_app::App,
+    pub app: Host,
     pub ui: EncoreWindow,
 
     pub player: Player,
@@ -103,7 +111,7 @@ fn post(f: impl FnOnce(&mut Encore) + Send + 'static) {
 }
 
 fn main() {
-    let app = match matte_app::start() {
+    let app = match host::start() {
         Ok(a) => a,
         Err(e) => {
             eprintln!("tvos-encore: {e}");
@@ -111,7 +119,7 @@ fn main() {
         }
     };
     let ui = EncoreWindow::new().expect("the window");
-    ui.set_reduce_motion(app.preferences().reduce_motion);
+    ui.set_reduce_motion(app.reduce_motion());
     let data = app.data_dir().to_path_buf();
     let store = app.local_storage();
     let device_name = store.get_string(player::NAME_KEY).ok().flatten().filter(|n| !n.trim().is_empty()).unwrap_or_else(player::default_name);
@@ -204,29 +212,29 @@ fn main() {
 impl Encore {
     fn event(&mut self, event: Event) {
         match event {
-            Event::Action { action, .. } => {
+            Event::Action(action) => {
                 self.action(action);
                 self.focus_moved();
             }
             Event::Open(Some(uri)) => self.open_link(&uri),
-            Event::Preferences(p) => self.ui.set_reduce_motion(p.reduce_motion),
+            Event::ReduceMotion(r) => self.ui.set_reduce_motion(r),
             Event::Visible(v) => {
                 self.visible = v;
                 if !v {
                     self.dwell.stop();
                 }
             }
-            Event::Audio(AudioEvent::Started { path }) => {
+            Event::AudioStarted(pipe) => {
                 if let Some(a) = &self.player.audio {
-                    a.started(path);
+                    a.started(pipe);
                 }
             }
-            Event::Audio(AudioEvent::Ended { error: Some(err) }) => {
+            Event::AudioEnded(Some(err)) => {
                 // The player stopped it: tell the phone it is paused.
                 self.app.flash(err, matte_app::Tone::Warning);
                 self.player.send(tvos_encore::soloist::Command::Pause);
             }
-            Event::TextEntered { id, text } => self.text_entered(id, text),
+            Event::Text { id, text } => self.text_entered(id, text),
             Event::Stop => self.shutdown(),
             _ => {}
         }

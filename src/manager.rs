@@ -6,10 +6,15 @@
 //!
 //! The key Soloist logs in with is a secret: in Encore's data, 0600,
 //! handed to Soloist on its standard input, never logged.
+//!
+//! Sandboxed, Encore's folders are all `noexec` (decision 0037 in Matte):
+//! Soloist then runs from a sealed copy in memory ([`Config::from_memory`]).
 
 use std::io::{Read, Write};
 use std::net::SocketAddr;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -52,6 +57,9 @@ pub struct Config {
     pub device_name: String,
     /// A Soloist to run as it is, never downloaded (tests; `ENCORE_SOLOIST`).
     pub soloist: Option<PathBuf>,
+    /// Run Soloist from a copy in memory, not from its file: sandboxed,
+    /// where nothing on a disk may run but the app's own image.
+    pub from_memory: bool,
     pub url: String,
 }
 
@@ -257,8 +265,46 @@ pub fn days_left(built: i64, today: i64) -> i64 {
     built + LIFETIME_DAYS - today
 }
 
-fn version_of(exe: &Path) -> Option<(String, Option<i64>)> {
-    let out = Command::new(exe).arg("--version").env_clear().stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+/// A program, ready to run: its file, or a sealed copy of it in memory
+/// (`from_memory`), run through `/proc/<pid>/fd/<n>`. The copy is freed
+/// when this is dropped; a process started from it keeps it as long as
+/// it runs.
+pub struct Program {
+    path: PathBuf,
+    _memory: Option<OwnedFd>,
+}
+
+impl Program {
+    pub fn new(exe: &Path, from_memory: bool) -> std::io::Result<Program> {
+        if !from_memory {
+            return Ok(Program { path: exe.to_path_buf(), _memory: None });
+        }
+        // Close-on-exec: Soloist runs it through Encore's own fd table.
+        let fd = unsafe { libc::memfd_create(c"soloist".as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
+        if fd < 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut file = std::fs::File::from(unsafe { OwnedFd::from_raw_fd(fd) });
+        std::io::copy(&mut std::fs::File::open(exe)?, &mut file)?;
+        // Nothing may change it now.
+        let seals = libc::F_SEAL_SHRINK | libc::F_SEAL_GROW | libc::F_SEAL_WRITE | libc::F_SEAL_SEAL;
+        if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, seals) } < 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let path = PathBuf::from(format!("/proc/{}/fd/{}", std::process::id(), file.as_raw_fd()));
+        Ok(Program { path, _memory: Some(file.into()) })
+    }
+
+    pub fn command(&self) -> Command {
+        let mut c = Command::new(&self.path);
+        c.arg0("soloist");
+        c
+    }
+}
+
+fn version_of(exe: &Path, from_memory: bool) -> Option<(String, Option<i64>)> {
+    let program = Program::new(exe, from_memory).map_err(|e| log::warn!("encore: Soloist in memory: {e}")).ok()?;
+    let out = program.command().arg("--version").env_clear().stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
     if !out.status.success() {
         return None;
     }
@@ -469,7 +515,7 @@ impl Run {
                 self.child = Some(child);
                 self.started_at = Instant::now();
                 let _ = std::fs::write(exe.with_file_name(".worked"), b"");
-                let (version, built) = version_of(&exe).unwrap_or_default();
+                let (version, built) = version_of(&exe, self.config.from_memory).unwrap_or_default();
                 let days_left = built.map(|b| days_left(b, today()));
                 self.tell(Status::Running { ws, version, days_left });
             }
@@ -504,7 +550,7 @@ impl Run {
             Ok(false) => log::info!("encore: Soloist is up to date"),
             Err(e) if have => {
                 log::warn!("encore: looking for a new Soloist: {e}");
-                let built = version_of(&exe).and_then(|v| v.1);
+                let built = version_of(&exe, self.config.from_memory).and_then(|v| v.1);
                 if built.is_some_and(|b| days_left(b, today()) <= 0) {
                     return Err("Spotify's player is out of date, and the new one can't be downloaded.".into());
                 }
@@ -534,7 +580,7 @@ impl Run {
         }
         unpack(&bytes, &self.paths.staging)?;
         let staged = self.paths.staging.join("soloist");
-        if version_of(&staged).is_none() {
+        if version_of(&staged, self.config.from_memory).is_none() {
             let _ = std::fs::remove_dir_all(&self.paths.staging);
             return Err("the new build doesn't run here".into());
         }
@@ -569,7 +615,8 @@ impl Run {
 
         // The key, on its standard input: never in its arguments.
         let key = read_key(p).ok_or("no key")?;
-        let mut setup = Command::new(exe);
+        let program = Program::new(exe, self.config.from_memory).map_err(|e| format!("Soloist in memory: {e}"))?;
+        let mut setup = program.command();
         setup.args(["setup-api-key", "--data-dir"]).arg(&p.state).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
         env(&mut setup);
         let mut setup = setup.spawn().map_err(|e| e.to_string())?;
@@ -585,7 +632,7 @@ impl Run {
         let port_file = p.state.join("ws.port");
         let _ = std::fs::remove_file(&port_file);
         let log = std::fs::OpenOptions::new().create(true).write(true).truncate(true).open(&p.log).map_err(|e| e.to_string())?;
-        let mut cmd = Command::new(exe);
+        let mut cmd = program.command();
         cmd.arg("--device-name")
             .arg(&self.config.device_name)
             .arg("--data-dir")

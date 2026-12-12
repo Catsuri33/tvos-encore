@@ -66,12 +66,13 @@ impl Player {
     }
 }
 
-/// The name phones show: the box's, or "TV".
+/// The name phones show: the box's, or "TV". Sandboxed, the hostname is
+/// the container's own ("app"), not the box's.
 pub fn default_name() -> String {
     std::fs::read_to_string("/proc/sys/kernel/hostname")
         .ok()
         .map(|h| h.trim().to_string())
-        .filter(|h| !h.is_empty() && h != "localhost" && h != "(none)")
+        .filter(|h| !h.is_empty() && h != "localhost" && h != "(none)" && h != "app")
         .unwrap_or_else(|| "TV".into())
 }
 
@@ -83,10 +84,16 @@ pub fn expiry_text(days: i64) -> String {
     }
 }
 
-/// Where Soloist's builds go: Encore's own folder, next to bin/ and lib/.
-/// Matte runs programs only from apps' folders, never from their data.
-fn builds_dir() -> PathBuf {
-    exe_dir().join("../soloist")
+/// Where Soloist's builds go. Installed the old way: Encore's own folder,
+/// next to bin/ and lib/, as Matte runs programs only from apps' folders.
+/// Sandboxed: its data, as nothing on a disk runs there (Soloist runs from
+/// memory), and its image is read-only.
+fn builds_dir(sandboxed: bool, data: &Path) -> PathBuf {
+    if sandboxed {
+        data.join("soloist")
+    } else {
+        exe_dir().join("../soloist")
+    }
 }
 
 impl Encore {
@@ -98,16 +105,17 @@ impl Encore {
             Ok(s) => self.player.audio = Some(s),
             Err(err) => log::error!("encore: the sound socket: {err}"),
         }
-        if !self.app.has_feature(matte_app::audio::FEATURE) {
+        if !self.app.has_audio() {
             log::warn!("encore: this Matte has no audio streams; Soloist's sound goes nowhere");
         }
         let config = Config {
             data: data.to_path_buf(),
-            builds: builds_dir(),
+            builds: builds_dir(self.app.sandboxed(), data),
             lib_dir: exe_dir().join("../lib"),
             pulse_socket: socket,
             device_name: self.player.device_name.clone(),
             soloist: std::env::var_os("ENCORE_SOLOIST").map(PathBuf::from),
+            from_memory: self.app.sandboxed(),
             url: manager::release_url().into(),
         };
         self.player.manager = Some(Manager::spawn(config, |s| post(move |e| e.status(s))));

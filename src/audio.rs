@@ -15,11 +15,37 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use matte_app::audio::Writer;
+use matte_app::audio::{wav_header, Writer};
+
+/// The stream's pipe, as the system gives it ([`Server::started`]).
+#[derive(Debug)]
+pub enum Pipe {
+    /// Installed the old way (matte-app): its path, opened once the player
+    /// reads it.
+    Path(String),
+    /// Sandboxed (matte-sdk): open already, for writing, and the player
+    /// reads it.
+    File(std::fs::File),
+}
+
+/// Where the samples go: the stream's pipe, its WAV header written.
+enum Out {
+    Path(Writer),
+    File(std::fs::File),
+}
+
+impl Out {
+    fn write_bytes(&mut self, bytes: &[u8]) -> io::Result<()> {
+        match self {
+            Out::Path(w) => w.write_bytes(bytes),
+            Out::File(f) => io::Write::write_all(f, bytes),
+        }
+    }
+}
 
 /// What the bridge's streams ask of the system's audio stream. In the
-/// app, these are `App::audio_*`; the stream's pipe comes back through
-/// [`Server::started`].
+/// app, these are the host's `audio_*`; the stream's pipe comes back
+/// through [`Server::started`].
 pub trait Sink: Send + Sync + 'static {
     fn start(&self, rate: u32, channels: u16);
     fn pause(&self);
@@ -29,14 +55,14 @@ pub trait Sink: Send + Sync + 'static {
 
 /// The socket the bridge connects to.
 pub struct Server {
-    paths: Sender<String>,
+    paths: Sender<Pipe>,
     path: PathBuf,
     closed: Arc<AtomicBool>,
 }
 
 struct Shared {
     sink: Box<dyn Sink>,
-    paths: Mutex<Receiver<String>>,
+    paths: Mutex<Receiver<Pipe>>,
     /// The stream's generation and its format (`None`: no stream).
     current: Mutex<(u64, Option<(u32, u16)>)>,
     next_gen: AtomicU64,
@@ -75,8 +101,8 @@ impl Server {
     }
 
     /// The system opened the stream asked for: its pipe.
-    pub fn started(&self, path: String) {
-        let _ = self.paths.send(path);
+    pub fn started(&self, pipe: Pipe) {
+        let _ = self.paths.send(pipe);
     }
 }
 
@@ -167,7 +193,7 @@ fn serve(shared: Arc<Shared>, mut conn: UnixStream) {
 
 fn write_loop(shared: Arc<Shared>, rx: Receiver<(u64, Vec<u8>)>) {
     let cancel = AtomicBool::new(false);
-    let mut writer: Option<(u64, Writer)> = None;
+    let mut writer: Option<(u64, Out)> = None;
     // A generation whose stream failed: its samples are dropped.
     let mut failed = 0;
     while let Ok((gen, bytes)) = rx.recv() {
@@ -198,18 +224,28 @@ fn write_loop(shared: Arc<Shared>, rx: Receiver<(u64, Vec<u8>)>) {
 }
 
 /// Open the pipe the system gives for generation `gen`.
-fn open(shared: &Shared, gen: u64, rate: u32, channels: u16, cancel: &AtomicBool) -> Option<Writer> {
+fn open(shared: &Shared, gen: u64, rate: u32, channels: u16, cancel: &AtomicBool) -> Option<Out> {
     let deadline = std::time::Instant::now() + OPEN_TIMEOUT;
     loop {
         let left = deadline.saturating_duration_since(std::time::Instant::now());
-        let path = match shared.paths.lock().unwrap().recv_timeout(left.min(Duration::from_millis(100))) {
+        let pipe = match shared.paths.lock().unwrap().recv_timeout(left.min(Duration::from_millis(100))) {
             Ok(p) => p,
             Err(RecvTimeoutError::Timeout) if !left.is_zero() && shared.current.lock().unwrap().0 == gen => continue,
             Err(_) => return None,
         };
-        // A stale pipe is gone or never read: wait for the next one.
-        if let Ok(w) = Writer::open(&path, rate, channels, left.min(OPEN_TIMEOUT), cancel) {
-            return Some(w);
+        match pipe {
+            // A stale pipe is gone or never read: wait for the next one.
+            Pipe::Path(path) => {
+                if let Ok(w) = Writer::open(&path, rate, channels, left.min(OPEN_TIMEOUT), cancel) {
+                    return Some(Out::Path(w));
+                }
+            }
+            // The player reads it already: the header, then the samples.
+            Pipe::File(mut f) => {
+                if io::Write::write_all(&mut f, &wav_header(rate, channels)).is_ok() {
+                    return Some(Out::File(f));
+                }
+            }
         }
         if std::time::Instant::now() >= deadline {
             return None;
@@ -244,5 +280,61 @@ impl Sink for Posting {
     }
     fn stop(&self) {
         (self.0)(SinkCall::Stop)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Read;
+    use std::os::fd::FromRawFd;
+
+    /// Hands the server an open pipe, as matte-sdk does, at each start.
+    struct Sandboxed {
+        server: Mutex<Option<Arc<Server>>>,
+        reader: Mutex<Option<std::fs::File>>,
+    }
+
+    impl Sink for Arc<Sandboxed> {
+        fn start(&self, _rate: u32, _channels: u16) {
+            let mut fds = [0; 2];
+            assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+            let (r, w) = unsafe { (std::fs::File::from_raw_fd(fds[0]), std::fs::File::from_raw_fd(fds[1])) };
+            *self.reader.lock().unwrap() = Some(r);
+            let server = self.server.lock().unwrap().clone().unwrap();
+            server.started(Pipe::File(w));
+        }
+        fn pause(&self) {}
+        fn resume(&self) {}
+        fn stop(&self) {}
+    }
+
+    #[test]
+    fn a_sandboxed_pipe_gets_the_header_then_the_samples() {
+        let dir = std::env::temp_dir().join(format!("encore-audio-{}", std::process::id()));
+        let socket = dir.join("pulse.sock");
+        let sink = Arc::new(Sandboxed { server: Mutex::new(None), reader: Mutex::new(None) });
+        let server = Arc::new(Server::bind(&socket, sink.clone()).unwrap());
+        *sink.server.lock().unwrap() = Some(server.clone());
+
+        let mut bridge = UnixStream::connect(&socket).unwrap();
+        Frame::Start { rate: 44_100, channels: 2 }.write_to(&mut bridge).unwrap();
+        let samples: Vec<u8> = (0..400u16).flat_map(|i| i.to_le_bytes()).collect();
+        Frame::Pcm(samples.clone()).write_to(&mut bridge).unwrap();
+
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let mut reader = loop {
+            if let Some(r) = sink.reader.lock().unwrap().take() {
+                break r;
+            }
+            assert!(std::time::Instant::now() < deadline, "no stream started");
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        let mut got = vec![0; 44 + samples.len()];
+        reader.read_exact(&mut got).unwrap();
+        assert_eq!(got[..44], wav_header(44_100, 2), "the header first");
+        assert_eq!(got[44..], samples[..], "then the samples as they came");
+        Frame::End.write_to(&mut bridge).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
