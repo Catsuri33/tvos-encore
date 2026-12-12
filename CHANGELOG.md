@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.7.0] - 2026-12-12
 
 - Encore runs on Matte, TV OS's new name: it is built with `matte-app`,
   and a release publishes `matte-package.toml` (what Matte's App Store
