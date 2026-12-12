@@ -1,0 +1,38 @@
+# Encore as a sandboxed Matte app (format 2): the OCI artifact CI pushes
+# to ghcr.io/ghadisaab/encore on each release, signed with cosign.pub. In
+# the App Store, Repositories > Add, type
+# https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/sandboxed/matte-repo.toml
+# It needs a Matte with org.matte.audio.v1 (RichardDorian/Matte#146): an
+# older one refuses this format or the app. ../matte-repo.toml lists the
+# package, which every Matte installs.
+
+format = 2
+name = "Encore for Matte (sandboxed)"
+homepage = "https://github.com/GhadiSaab/tvos-encore"
+
+[[apps]]
+id = "dev.ghadisaab.encore"
+oci = "ghcr.io/ghadisaab/encore"
+name = "Encore"
+summary = "Spotify on the TV, made for the remote"
+description = "Your Spotify music on the TV: Home shelves, search, your library, albums, artists, playlists and podcasts, Now Playing and Up Next, all with the remote. Or pick the TV in Spotify on your phone like any speaker. The sound is Spotify's own Soloist player through Matte's audio. Set up once by scanning a code with your phone, on any network. Music stops when you leave the app."
+color = "#1DB954"
+mono = "En"
+icon = "https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/encore-tile.png"
+screenshots = [
+    "https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/docs/screenshots/home.png",
+    "https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/docs/screenshots/playing.png",
+    "https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/docs/screenshots/album.png",
+    "https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/docs/screenshots/search.png",
+    "https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/docs/screenshots/artist.png",
+    "https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/docs/screenshots/library.png",
+    "https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/docs/screenshots/queue.png",
+    "https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/docs/screenshots/setup.png",
+]
+categories = ["music"]
+keys = [{ id = "2026-12", pem = """
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAErKHNe3VjpqL86BwwNDov5aBAJE/6
+AIfMozQ0TGFdbHdu+GMSc9twmhkymgTCuB4D7i4l4q42/OsVnX0Ml7c64A==
+-----END PUBLIC KEY-----
+""" }]

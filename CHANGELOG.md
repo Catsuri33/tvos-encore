@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.1] - 2026-12-12
+
+- Encore is published sandboxed too: each release pushes it to
+  `ghcr.io/ghadisaab/encore`, signed with cosign (`cosign.pub`), and
+  `sandboxed/matte-repo.toml` lists it for Matte's App Store. It needs a
+  Matte with `org.matte.audio.v1` (RichardDorian/Matte#146).
+  `tools/payload.sh` builds the payload; `tools/oci.sh` packs it signed
+  with a development key, for a box or QEMU without a registry.
+
 ## [0.7.0] - 2026-12-12
 
 - Encore runs on Matte, TV OS's new name: it is built with `matte-app`,
