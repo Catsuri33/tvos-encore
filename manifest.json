@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.ghadisaab.encore",
+  "version": "0.6.1",
+  "name": "Encore",
+  "entrypoint": ["/app/bin/tvos-encore"],
+  "env": { "RUST_LOG": "info" },
+  "arch": "x86_64",
+  "min_api": { "ui": 1, "lifecycle": 1, "content": 1, "notify": 1, "audio": 1 },
+  "permissions": ["network"],
+  "limits": { "memory_mib": 768, "pids": 256 },
+  "color": "#1DB954",
+  "mono": "En",
+  "handles": ["spotify", "https://open.spotify.com"]
+}

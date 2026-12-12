@@ -7,6 +7,13 @@
   reads) instead of `tvos-package.toml`. The repository file is
   `matte-repo.toml`.
 - Matte's palette: Encore's screens take the new text colour.
+- Encore runs as a sandboxed Matte app too (an OCI artifact,
+  `tools/oci.sh`, `manifest.json`), on `matte-sdk`: the same program as
+  the package. Sandboxed, Soloist runs from a sealed copy in memory, as
+  nothing an app writes may run there, and its sound goes through
+  `org.matte.audio.v1`. It needs a Matte with that API and with
+  rtnetlink for apps (RichardDorian/Matte#146) for Spotify Connect to
+  find the TV.
 
 ## [0.6.1] - 2026-12-09
 

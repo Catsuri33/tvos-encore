@@ -69,6 +69,7 @@ pub fn start() -> Result<Host, String> {
         let inner = Inner { data: app.data_dir().to_path_buf(), local: app.local_storage().clone(), cache: app.cache_storage().clone(), kind: Kind::Installed(app) };
         return Ok(Host(Rc::new(inner)));
     }
+    Stderr::install();
     let app: &'static matte_sdk::App = Box::leak(Box::new(matte_sdk::App::connect().map_err(|e| format!("the system's APIs: {e}"))?));
     platform::install(app);
     let inner = Inner {
@@ -78,6 +79,41 @@ pub fn start() -> Result<Host, String> {
         kind: Kind::Sandboxed { app, next_text: Cell::new(1), text: Cell::new(0) },
     };
     Ok(Host(Rc::new(inner)))
+}
+
+/// Sandboxed, the log is the app's standard error (appd keeps it:
+/// `matte-appctl logs`), in the old way's format. `RUST_LOG` (the
+/// manifest's `env`) sets the level: info by default.
+struct Stderr;
+
+impl Stderr {
+    fn install() {
+        let level = match std::env::var("RUST_LOG").unwrap_or_default().to_ascii_lowercase().as_str() {
+            "error" => log::LevelFilter::Error,
+            "warn" => log::LevelFilter::Warn,
+            "debug" => log::LevelFilter::Debug,
+            "trace" => log::LevelFilter::Trace,
+            "off" => log::LevelFilter::Off,
+            _ => log::LevelFilter::Info,
+        };
+        if log::set_logger(&Stderr).is_ok() {
+            log::set_max_level(level);
+        }
+    }
+}
+
+impl log::Log for Stderr {
+    fn enabled(&self, m: &log::Metadata) -> bool {
+        m.level() <= log::max_level()
+    }
+
+    fn log(&self, r: &log::Record) {
+        if self.enabled(r.metadata()) {
+            eprintln!("tvos-encore {}: {}", r.level().as_str().to_ascii_lowercase(), r.args());
+        }
+    }
+
+    fn flush(&self) {}
 }
 
 fn deliver(e: Event) {
