@@ -6,9 +6,9 @@
 //!
 //! `demo:` URLs are drawn here instead, for the headless screenshots.
 
+use matte_app::CacheStorage;
 use slint::{Rgb8Pixel, SharedPixelBuffer};
 use std::collections::{HashMap, HashSet, VecDeque};
-use matte_app::CacheStorage;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Size {

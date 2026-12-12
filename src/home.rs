@@ -11,9 +11,9 @@
 //! when it's ready.
 
 use crate::{post, Encore};
+use matte_app::{Channel, ChannelKind, ContentItem, Tone};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use matte_app::{Channel, ChannelKind, ContentItem, Tone};
 use tvos_encore::catalog::{self, Item, Kind};
 use tvos_encore::episodes::{Episodes, Progress};
 use tvos_encore::spotify::Catalog;

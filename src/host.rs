@@ -27,7 +27,10 @@ pub enum Event {
     /// It ended, with why for the viewer.
     AudioEnded(Option<String>),
     /// The keyboard's answer to request `id` (`None`: cancelled).
-    Text { id: u32, text: Option<String> },
+    Text {
+        id: u32,
+        text: Option<String>,
+    },
     Stop,
 }
 
@@ -52,8 +55,11 @@ enum Kind {
     },
 }
 
+/// What handles [`Event`]s ([`Host::on_event`]).
+type Handler = Rc<dyn Fn(Event)>;
+
 thread_local! {
-    static HANDLER: RefCell<Option<Rc<dyn Fn(Event)>>> = const { RefCell::new(None) };
+    static HANDLER: RefCell<Option<Handler>> = const { RefCell::new(None) };
 }
 
 /// Sandboxed: the folders the system gives (decision 0038 in Matte).
@@ -66,7 +72,8 @@ pub fn start() -> Result<Host, String> {
     let headless = std::env::args().any(|a| a == "--headless");
     if std::env::var_os("MATTE_API_DIR").is_none() || headless {
         let app = matte_app::start().map_err(|e| e.to_string())?;
-        let inner = Inner { data: app.data_dir().to_path_buf(), local: app.local_storage().clone(), cache: app.cache_storage().clone(), kind: Kind::Installed(app) };
+        let inner =
+            Inner { data: app.data_dir().to_path_buf(), local: app.local_storage().clone(), cache: app.cache_storage().clone(), kind: Kind::Installed(app) };
         return Ok(Host(Rc::new(inner)));
     }
     Stderr::install();

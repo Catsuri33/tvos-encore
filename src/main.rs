@@ -26,8 +26,9 @@ mod host;
 mod images;
 mod music;
 mod nav;
-// Matte's file as it is: `platform::app` goes unused here.
-#[allow(dead_code)]
+// Matte's file as it is: `platform::app` goes unused here, and its
+// handler's type is spelled out.
+#[allow(dead_code, clippy::type_complexity)]
 mod platform;
 mod player;
 mod work;
@@ -35,11 +36,11 @@ mod work;
 use account::Account;
 use host::{Event, Host};
 use images::Images;
+use matte_app::TextRequest;
 use music::Music;
 use nav::{Nav, Page};
 use player::Player;
 use std::cell::RefCell;
-use matte_app::TextRequest;
 use tvos_encore::catalog::{self, Item, Library};
 use tvos_encore::error::Result;
 use tvos_encore::{oauth, spotify};

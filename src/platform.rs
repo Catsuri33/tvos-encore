@@ -14,9 +14,8 @@
 //! - Everything else the system says goes to the handler of [`on_event`],
 //!   on the UI thread.
 
-use slint::platform::software_renderer::{
-    MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType,
-};
+use matte_sdk::{App, Event, Rect};
+use slint::platform::software_renderer::{MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType};
 use slint::platform::{EventLoopProxy, Platform, WindowAdapter, WindowEvent};
 use slint::{EventLoopError, PhysicalSize, PlatformError};
 use std::cell::{Cell, RefCell};
@@ -25,7 +24,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::RecvTimeoutError;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use matte_sdk::{App, Event, Rect};
 
 /// The stage apps are designed for: frames are this times the scale.
 pub const STAGE: (u32, u32) = (1920, 1080);
@@ -78,10 +76,7 @@ impl EventLoopProxy for Proxy {
     }
 
     fn invoke_from_event_loop(&self, job: Job) -> Result<(), EventLoopError> {
-        self.jobs
-            .lock()
-            .map_err(|_| EventLoopError::EventLoopTerminated)?
-            .push(job);
+        self.jobs.lock().map_err(|_| EventLoopError::EventLoopTerminated)?.push(job);
         if self.waker.wake() {
             Ok(())
         } else {
@@ -121,10 +116,7 @@ impl Platform for TvPlatform {
     }
 
     fn new_event_loop_proxy(&self) -> Option<Box<dyn EventLoopProxy>> {
-        Some(Box::new(Proxy {
-            jobs: self.jobs.clone(),
-            waker: self.app.waker(),
-        }))
+        Some(Box::new(Proxy { jobs: self.jobs.clone(), waker: self.app.waker() }))
     }
 
     fn run_event_loop(&self) -> Result<(), PlatformError> {
@@ -138,12 +130,8 @@ impl Platform for TvPlatform {
                 Some(e) => deliver(e),
             }
         };
-        let mut surface = app
-            .create_surface(w, h)
-            .map_err(|e| PlatformError::Other(format!("no surface: {e}")))?;
-        self.window.dispatch_event(WindowEvent::ScaleFactorChanged {
-            scale_factor: w as f32 / STAGE.0 as f32,
-        });
+        let mut surface = app.create_surface(w, h).map_err(|e| PlatformError::Other(format!("no surface: {e}")))?;
+        self.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: w as f32 / STAGE.0 as f32 });
         self.window.set_size(PhysicalSize::new(w, h));
         self.window.request_redraw();
 
@@ -162,22 +150,12 @@ impl Platform for TvPlatform {
                 let bytes = surface.buffer_mut(0);
                 // The buffer is R, G, B, A bytes, premultiplied: what
                 // PremultipliedRgbaColor is.
-                let pixels = unsafe {
-                    std::slice::from_raw_parts_mut(
-                        bytes.as_mut_ptr().cast::<PremultipliedRgbaColor>(),
-                        bytes.len() / 4,
-                    )
-                };
+                let pixels = unsafe { std::slice::from_raw_parts_mut(bytes.as_mut_ptr().cast::<PremultipliedRgbaColor>(), bytes.len() / 4) };
                 self.window.draw_if_needed(|r| {
                     let region = r.render(&mut pixels[..(w * h) as usize], w as usize);
                     damage = region
                         .iter()
-                        .map(|(p, s)| Rect {
-                            x: p.x.max(0) as i64,
-                            y: p.y.max(0) as i64,
-                            w: s.width as i64,
-                            h: s.height as i64,
-                        })
+                        .map(|(p, s)| Rect { x: p.x.max(0) as i64, y: p.y.max(0) as i64, w: s.width as i64, h: s.height as i64 })
                         .filter(|r| r.w > 0 && r.h > 0)
                         .collect();
                 });
@@ -196,9 +174,7 @@ impl Platform for TvPlatform {
             let wait = if self.window.window().has_active_animations() {
                 Duration::from_millis(16)
             } else {
-                slint::platform::duration_until_next_timer_update()
-                    .unwrap_or(Duration::from_secs(1))
-                    .min(Duration::from_secs(1))
+                slint::platform::duration_until_next_timer_update().unwrap_or(Duration::from_secs(1)).min(Duration::from_secs(1))
             };
             let mut next = match app.next_event_timeout(wait) {
                 Ok(e) => Some(e),

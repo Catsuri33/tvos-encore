@@ -8,9 +8,9 @@
 
 use crate::music::Search;
 use crate::Encore;
+use matte_app::{Action, Tone};
 use slint::Global;
 use std::rc::Rc;
-use matte_app::{Action, Tone};
 use tvos_encore::catalog::{Item, Kind};
 use tvos_encore::manager::{Ask, Status};
 use tvos_encore::soloist::{Command, Repeat};

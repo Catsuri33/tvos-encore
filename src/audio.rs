@@ -7,6 +7,7 @@
 //! that wait paces Soloist. A flush or a new stream starts a new
 //! *generation*; samples of an older one are dropped.
 
+use matte_app::audio::{wav_header, Writer};
 use pulse::wire::Frame;
 use std::io;
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -15,7 +16,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use matte_app::audio::{wav_header, Writer};
 
 /// The stream's pipe, as the system gives it ([`Server::started`]).
 #[derive(Debug)]

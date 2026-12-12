@@ -2,9 +2,9 @@
 //! played here, and what's in Liked Songs.
 
 use crate::Encore;
+use matte_app::Tone;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
-use matte_app::Tone;
 use tvos_encore::catalog::{Item, Kind, Library};
 use tvos_encore::episodes::Episodes;
 use tvos_encore::error::{Error, Result};
