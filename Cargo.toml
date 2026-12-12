@@ -1,7 +1,7 @@
 [package]
 name = "tvos-encore"
 description = "Encore for Matte: the TV as a Spotify Connect speaker, with Spotify's Soloist player"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2021"
 rust-version = "1.96"
 license = "GPL-3.0-or-later"
