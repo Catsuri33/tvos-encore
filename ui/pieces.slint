@@ -66,6 +66,21 @@ export component Art {
             }
         }
     }
+    // The focus ring, Matte's own: 4px of white, 4px clear of the
+    // grown picture, the same shape (a circle round an artist). It opens
+    // out from the picture's edge as the picture grows; its colour comes
+    // and goes in one frame, like every focused fill.
+    property <length> ring: root.focused ? 8px : 0px;
+    animate ring { duration: Theme.focus-move; easing: Theme.ease; }
+    Rectangle {
+        x: -root.grow / 2 - root.ring;
+        y: -root.grow / 2 - root.ring;
+        width: root.size + root.grow + 2 * root.ring;
+        height: self.width;
+        border-radius: root.card.kind == 1 ? self.width / 2 : 12px + root.ring;
+        border-width: 4px;
+        border-color: root.focused ? Theme.focus : transparent;
+    }
 }
 
 // A tile: the picture, its name and what it is under it.
@@ -82,7 +97,7 @@ export component Tile {
         size: root.size;
         focused: root.focused;
     }
-    property <length> lift: root.focused ? root.size * 0.05 : 0px;
+    property <length> lift: root.focused ? root.size * 0.05 + 8px : 0px;
     animate lift { duration: Theme.focus-move; easing: Theme.ease; }
     if root.card.playing: Icon {
         x: root.card.kind == 1 ? (root.size - t.preferred-width - 30px) / 2 : 0px;
