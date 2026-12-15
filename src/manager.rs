@@ -274,6 +274,17 @@ pub struct Program {
     _memory: Option<OwnedFd>,
 }
 
+/// The dynamic loader the payload carries for Soloist. A copy in memory is
+/// run through it: executed directly, its `/proc/self/exe` would be
+/// `/memfd:soloist (deleted)`, which Soloist 2.0 resolves at start and
+/// aborts on ("in canonical: No such file or directory").
+#[cfg(target_arch = "x86_64")]
+const LOADER: &str = "/lib64/ld-linux-x86-64.so.2";
+#[cfg(target_arch = "aarch64")]
+const LOADER: &str = "/lib/ld-linux-aarch64.so.1";
+#[cfg(target_arch = "arm")]
+const LOADER: &str = "/lib/ld-linux-armhf.so.3";
+
 impl Program {
     pub fn new(exe: &Path, from_memory: bool) -> std::io::Result<Program> {
         if !from_memory {
@@ -296,6 +307,11 @@ impl Program {
     }
 
     pub fn command(&self) -> Command {
+        if self._memory.is_some() {
+            let mut c = Command::new(LOADER);
+            c.arg("--argv0").arg("soloist").arg(&self.path);
+            return c;
+        }
         let mut c = Command::new(&self.path);
         c.arg0("soloist");
         c
