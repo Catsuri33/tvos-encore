@@ -1,10 +1,7 @@
-# Encore as a sandboxed Matte app (format 2): the OCI artifact CI pushes
-# to ghcr.io/ghadisaab/encore on each release, signed with cosign.pub. In
-# the App Store, Repositories > Add, type
+# The same as ../matte-repo.toml, for the TVs that added this file's address
+# when the sandboxed Encore was listed apart:
 # https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/sandboxed/matte-repo.toml
-# It needs a Matte with org.matte.audio.v1 (RichardDorian/Matte#146): an
-# older one refuses this format or the app. ../matte-repo.toml lists the
-# package, which every Matte installs.
+# New ones add GhadiSaab/tvos-encore. Change both together.
 
 format = 2
 name = "Encore for Matte (sandboxed)"

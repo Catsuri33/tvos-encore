@@ -197,16 +197,14 @@ It needs a Matte with audio streams for apps (decision 0041 in Matte).
 From Matte: **App Store** > Encore > Install. Or add this repository in
 **App Store > Repositories > Add**: `GhadiSaab/tvos-encore`.
 
-### Sandboxed
-
-Each release is also a sandboxed Matte app, `ghcr.io/ghadisaab/encore`,
-signed with [`cosign.pub`](cosign.pub): the same Encore in its own
-container, with no access to the rest of the TV. It needs a Matte with
-the audio stream for sandboxed apps (`org.matte.audio.v1`,
+Encore is a sandboxed Matte app, `ghcr.io/ghadisaab/encore`, signed with
+[`cosign.pub`](cosign.pub): it runs in its own container, with no access
+to the rest of the TV. It needs a Matte with the audio stream for
+sandboxed apps (`org.matte.audio.v1`,
 [RichardDorian/Matte#146](https://github.com/RichardDorian/Matte/pull/146)).
-In **App Store > Repositories > Add**, type
-`https://raw.githubusercontent.com/GhadiSaab/tvos-encore/main/sandboxed/matte-repo.toml`.
-Sandboxed, Soloist runs from memory: nothing an app writes may run there.
+Soloist runs from memory there: nothing an app writes may run.
+
+Matte no longer installs the `.tar.gz` package that releases also carry.
 
 ## Build
 

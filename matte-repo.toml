@@ -1,15 +1,19 @@
 # This repository as a Matte app repository (Matte's
 # docs/apps/repository.md): in the App Store, Repositories > Add, type
 # GhadiSaab/tvos-encore. Matte's own repository lists Encore too.
+#
+# Matte installs signed OCI artifacts only (decision 0060): CI pushes
+# Encore's to ghcr.io/ghadisaab/encore on each release, signed with
+# cosign.pub. It needs a Matte with org.matte.audio.v1.
 
-format = 1
+format = 2
 name = "Encore for Matte"
 description = "Your Spotify music on the TV: Home shelves, search, your library, albums, artists, playlists and podcasts, Now Playing and Up Next, all with the remote. Or pick the TV in Spotify on your phone like any speaker. The sound is Spotify's own Soloist player through Matte's audio. Set up once by scanning a code with your phone, on any network. Music stops when you leave the app."
 homepage = "https://github.com/GhadiSaab/tvos-encore"
 
 [[apps]]
 id = "dev.ghadisaab.encore"
-source = "github:GhadiSaab/tvos-encore"
+oci = "ghcr.io/ghadisaab/encore"
 name = "Encore"
 summary = "Spotify on the TV, made for the remote"
 description = "Your Spotify music on the TV: Home shelves, search, your library, albums, artists, playlists and podcasts, Now Playing and Up Next, all with the remote. Or pick the TV in Spotify on your phone like any speaker. The sound is Spotify's own Soloist player through Matte's audio. Set up once by scanning a code with your phone, on any network. Music stops when you leave the app."
@@ -27,3 +31,9 @@ screenshots = [
     "docs/screenshots/setup.png",
 ]
 categories = ["music"]
+keys = [{ id = "2026-12", pem = """
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAErKHNe3VjpqL86BwwNDov5aBAJE/6
+AIfMozQ0TGFdbHdu+GMSc9twmhkymgTCuB4D7i4l4q42/OsVnX0Ml7c64A==
+-----END PUBLIC KEY-----
+""" }]
