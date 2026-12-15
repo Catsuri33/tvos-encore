@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- Adding `GhadiSaab/tvos-encore` as a repository in the App Store installs
+  Encore again: `matte-repo.toml` lists the signed sandboxed app, as Matte
+  no longer installs packages.
+- When Soloist doesn't start, the log says why, not that its crash
+  reporter can't run in the sandbox.
+
 ## [0.7.2] - 2026-12-15
 
 - Sandboxed Encore keeps and starts Soloist 2.0: the version check after

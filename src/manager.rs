@@ -710,16 +710,34 @@ fn wait_timeout(child: &mut Child, t: Duration) -> Option<std::process::ExitStat
     }
 }
 
-/// The end of Soloist's log.
+/// The end of Soloist's log, without the dynamic loader's own lines:
+/// Soloist starts its crash reporter from `/proc/self/exe`, the loader when
+/// it runs from memory, which refuses the reporter's options. Soloist runs
+/// without it, and those lines are never why it stopped.
 fn log_tail(path: &Path) -> String {
     let text = std::fs::read(path).unwrap_or_default();
     let start = text.len().saturating_sub(2048);
-    String::from_utf8_lossy(&text[start..]).into_owned()
+    let usage = format!("Try '{LOADER} --help'");
+    let refused = format!("{LOADER}: unrecognized option '--type=crashpad-handler'");
+    String::from_utf8_lossy(&text[start..]).lines().filter(|l| !l.starts_with(&usage) && !l.starts_with(&refused)).collect::<Vec<_>>().join("\n")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_crash_reporter_s_refusal_is_not_why_soloist_stopped() {
+        let log = std::env::temp_dir().join(format!("encore-log-tail-{}", std::process::id()));
+        let refusal = format!("{LOADER}: unrecognized option '--type=crashpad-handler'\nTry '{LOADER} --help' for more information.\n");
+        std::fs::write(&log, format!("Error: no network\n{refusal}")).unwrap();
+        assert_eq!(log_tail(&log), "Error: no network");
+        // The loader's other complaints are.
+        let missing = format!("{LOADER}: error while loading shared libraries: libatomic.so.1");
+        std::fs::write(&log, format!("{refusal}{missing}\n")).unwrap();
+        assert_eq!(log_tail(&log), missing);
+        std::fs::remove_file(&log).unwrap();
+    }
 
     #[test]
     fn the_version_says_when_the_build_expires() {
