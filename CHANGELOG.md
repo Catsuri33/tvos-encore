@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.2] - 2026-12-15
+
+- Sandboxed Encore keeps and starts Soloist 2.0: the version check after
+  downloading now passes Soloist's library path, and a Soloist held in
+  memory is started through the dynamic loader so Soloist 2.0 no longer
+  aborts trying to resolve a memfd `/proc/self/exe`.
+- A focused tile now draws a focus ring round its cover (a circle round
+  an artist), matching Matte's design system.
+
 ## [0.7.1] - 2026-12-12
 
 - Encore is published sandboxed too: each release pushes it to
