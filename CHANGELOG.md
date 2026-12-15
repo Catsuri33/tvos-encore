@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-15
+
 - Adding `GhadiSaab/tvos-encore` as a repository in the App Store installs
   Encore again: `matte-repo.toml` lists the signed sandboxed app, as Matte
   no longer installs packages.
