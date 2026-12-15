@@ -302,9 +302,12 @@ impl Program {
     }
 }
 
-fn version_of(exe: &Path, from_memory: bool) -> Option<(String, Option<i64>)> {
+/// Soloist's version and build day, asked of the program itself, with the
+/// libraries it runs with (`lib_dir`): sandboxed, glibc is there and
+/// nowhere else, so without them it can't even load.
+fn version_of(exe: &Path, from_memory: bool, lib_dir: &Path) -> Option<(String, Option<i64>)> {
     let program = Program::new(exe, from_memory).map_err(|e| log::warn!("encore: Soloist in memory: {e}")).ok()?;
-    let out = program.command().arg("--version").env_clear().stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+    let out = program.command().arg("--version").env_clear().env("LD_LIBRARY_PATH", lib_dir).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
     if !out.status.success() {
         return None;
     }
@@ -515,7 +518,7 @@ impl Run {
                 self.child = Some(child);
                 self.started_at = Instant::now();
                 let _ = std::fs::write(exe.with_file_name(".worked"), b"");
-                let (version, built) = version_of(&exe, self.config.from_memory).unwrap_or_default();
+                let (version, built) = version_of(&exe, self.config.from_memory, &self.config.lib_dir).unwrap_or_default();
                 let days_left = built.map(|b| days_left(b, today()));
                 self.tell(Status::Running { ws, version, days_left });
             }
@@ -550,7 +553,7 @@ impl Run {
             Ok(false) => log::info!("encore: Soloist is up to date"),
             Err(e) if have => {
                 log::warn!("encore: looking for a new Soloist: {e}");
-                let built = version_of(&exe, self.config.from_memory).and_then(|v| v.1);
+                let built = version_of(&exe, self.config.from_memory, &self.config.lib_dir).and_then(|v| v.1);
                 if built.is_some_and(|b| days_left(b, today()) <= 0) {
                     return Err("Spotify's player is out of date, and the new one can't be downloaded.".into());
                 }
@@ -580,7 +583,7 @@ impl Run {
         }
         unpack(&bytes, &self.paths.staging)?;
         let staged = self.paths.staging.join("soloist");
-        if version_of(&staged, self.config.from_memory).is_none() {
+        if version_of(&staged, self.config.from_memory, &self.config.lib_dir).is_none() {
             let _ = std::fs::remove_dir_all(&self.paths.staging);
             return Err("the new build doesn't run here".into());
         }
@@ -712,6 +715,25 @@ mod tests {
         assert_eq!(days_from_civil(1970, 1, 1), Some(0));
         assert_eq!(days_from_civil(2000, 3, 1), Some(11_017));
         assert!(parse_version("nothing").is_none());
+    }
+
+    #[test]
+    fn the_version_is_asked_with_soloists_libraries() {
+        // Sandboxed, glibc is only in the lib folder: a Soloist that can't
+        // find it doesn't run, and a good download would be thrown away.
+        let dir = std::env::temp_dir().join(format!("encore-version-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("soloist");
+        let script =
+            "#!/bin/sh\n[ \"$LD_LIBRARY_PATH\" = /app/lib ] || exit 127\necho 'soloist 2.0.0.30 build 1797314500 (20261215) (g9ed23c064a) (linux/x86_64)'\n";
+        std::fs::write(&exe, script).unwrap();
+        std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let (v, built) = version_of(&exe, false, Path::new("/app/lib")).unwrap();
+        assert_eq!(v, "2.0.0.30");
+        assert_eq!(built, days_from_civil(2026, 12, 15));
+        assert!(version_of(&exe, false, Path::new("/elsewhere")).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
