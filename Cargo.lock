@@ -2462,7 +2462,7 @@ dependencies = [
 [[package]]
 name = "matte-api"
 version = "0.2.0"
-source = "git+https://github.com/GhadiSaab/tvos?rev=fa155a6e8f0d9646922fca94df87ff7152642836#fa155a6e8f0d9646922fca94df87ff7152642836"
+source = "git+https://github.com/RichardDorian/Matte?rev=9d26d50b364c8ce5f2b861383145aff1a01c936a#9d26d50b364c8ce5f2b861383145aff1a01c936a"
 dependencies = [
  "libc",
  "log",
@@ -2473,7 +2473,7 @@ dependencies = [
 [[package]]
 name = "matte-app"
 version = "0.2.0"
-source = "git+https://github.com/GhadiSaab/tvos?rev=fa155a6e8f0d9646922fca94df87ff7152642836#fa155a6e8f0d9646922fca94df87ff7152642836"
+source = "git+https://github.com/RichardDorian/Matte?rev=9d26d50b364c8ce5f2b861383145aff1a01c936a#9d26d50b364c8ce5f2b861383145aff1a01c936a"
 dependencies = [
  "fontique",
  "libc",
@@ -2481,6 +2481,7 @@ dependencies = [
  "matte-gl",
  "matte-ipc",
  "matte-storage",
+ "memmap2",
  "png 0.17.16",
  "serde",
  "serde_json",
@@ -2491,7 +2492,7 @@ dependencies = [
 [[package]]
 name = "matte-app-build"
 version = "0.2.0"
-source = "git+https://github.com/GhadiSaab/tvos?rev=fa155a6e8f0d9646922fca94df87ff7152642836#fa155a6e8f0d9646922fca94df87ff7152642836"
+source = "git+https://github.com/RichardDorian/Matte?rev=9d26d50b364c8ce5f2b861383145aff1a01c936a#9d26d50b364c8ce5f2b861383145aff1a01c936a"
 dependencies = [
  "slint-build",
 ]
@@ -2499,7 +2500,7 @@ dependencies = [
 [[package]]
 name = "matte-gl"
 version = "0.2.0"
-source = "git+https://github.com/GhadiSaab/tvos?rev=fa155a6e8f0d9646922fca94df87ff7152642836#fa155a6e8f0d9646922fca94df87ff7152642836"
+source = "git+https://github.com/RichardDorian/Matte?rev=9d26d50b364c8ce5f2b861383145aff1a01c936a#9d26d50b364c8ce5f2b861383145aff1a01c936a"
 dependencies = [
  "glow",
  "libc",
@@ -2509,7 +2510,7 @@ dependencies = [
 [[package]]
 name = "matte-http"
 version = "0.2.0"
-source = "git+https://github.com/GhadiSaab/tvos?rev=fa155a6e8f0d9646922fca94df87ff7152642836#fa155a6e8f0d9646922fca94df87ff7152642836"
+source = "git+https://github.com/RichardDorian/Matte?rev=9d26d50b364c8ce5f2b861383145aff1a01c936a#9d26d50b364c8ce5f2b861383145aff1a01c936a"
 dependencies = [
  "aes",
  "cbc",
@@ -2522,7 +2523,7 @@ dependencies = [
 [[package]]
 name = "matte-ipc"
 version = "0.2.0"
-source = "git+https://github.com/GhadiSaab/tvos?rev=fa155a6e8f0d9646922fca94df87ff7152642836#fa155a6e8f0d9646922fca94df87ff7152642836"
+source = "git+https://github.com/RichardDorian/Matte?rev=9d26d50b364c8ce5f2b861383145aff1a01c936a#9d26d50b364c8ce5f2b861383145aff1a01c936a"
 dependencies = [
  "libc",
  "log",
@@ -2534,7 +2535,7 @@ dependencies = [
 [[package]]
 name = "matte-sdk"
 version = "0.2.0"
-source = "git+https://github.com/GhadiSaab/tvos?rev=fa155a6e8f0d9646922fca94df87ff7152642836#fa155a6e8f0d9646922fca94df87ff7152642836"
+source = "git+https://github.com/RichardDorian/Matte?rev=9d26d50b364c8ce5f2b861383145aff1a01c936a#9d26d50b364c8ce5f2b861383145aff1a01c936a"
 dependencies = [
  "libc",
  "log",
@@ -2546,7 +2547,7 @@ dependencies = [
 [[package]]
 name = "matte-storage"
 version = "0.2.0"
-source = "git+https://github.com/GhadiSaab/tvos?rev=fa155a6e8f0d9646922fca94df87ff7152642836#fa155a6e8f0d9646922fca94df87ff7152642836"
+source = "git+https://github.com/RichardDorian/Matte?rev=9d26d50b364c8ce5f2b861383145aff1a01c936a#9d26d50b364c8ce5f2b861383145aff1a01c936a"
 dependencies = [
  "libc",
  "log",
@@ -2557,7 +2558,7 @@ dependencies = [
 [[package]]
 name = "matte-watch"
 version = "0.2.0"
-source = "git+https://github.com/GhadiSaab/tvos?rev=fa155a6e8f0d9646922fca94df87ff7152642836#fa155a6e8f0d9646922fca94df87ff7152642836"
+source = "git+https://github.com/RichardDorian/Matte?rev=9d26d50b364c8ce5f2b861383145aff1a01c936a#9d26d50b364c8ce5f2b861383145aff1a01c936a"
 dependencies = [
  "libc",
  "log",

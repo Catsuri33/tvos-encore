@@ -7,7 +7,7 @@ rust-version = "1.96"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/GhadiSaab/tvos-encore"
 readme = "README.md"
-keywords = ["spotify", "tvos", "music", "tv"]
+keywords = ["spotify", "matte", "music", "tv"]
 categories = ["multimedia::audio"]
 publish = false
 
@@ -17,15 +17,13 @@ members = [".", "pulse-bridge"]
 [dependencies]
 # Matte's SDKs, all from one commit (bump them together). Installed the
 # old way, Encore runs on matte-app; sandboxed (OCI), on matte-sdk and the
-# Slint platform in src/platform.rs. matte-sdk's audio stream
-# (org.matte.audio.v1) is in RichardDorian/Matte#146: until it is merged,
-# the fork's branch.
-matte-app = { git = "https://github.com/GhadiSaab/tvos", rev = "fa155a6e8f0d9646922fca94df87ff7152642836" }
-matte-http = { git = "https://github.com/GhadiSaab/tvos", rev = "fa155a6e8f0d9646922fca94df87ff7152642836" }
-matte-sdk = { git = "https://github.com/GhadiSaab/tvos", rev = "fa155a6e8f0d9646922fca94df87ff7152642836" }
+# Slint platform in src/platform.rs.
+matte-app = { git = "https://github.com/RichardDorian/Matte", rev = "9d26d50b364c8ce5f2b861383145aff1a01c936a" }
+matte-http = { git = "https://github.com/RichardDorian/Matte", rev = "9d26d50b364c8ce5f2b861383145aff1a01c936a" }
+matte-sdk = { git = "https://github.com/RichardDorian/Matte", rev = "9d26d50b364c8ce5f2b861383145aff1a01c936a" }
 # Encore's values on /data and /cache when sandboxed: the store matte-app
 # keeps them in when it isn't.
-matte-storage = { git = "https://github.com/GhadiSaab/tvos", rev = "fa155a6e8f0d9646922fca94df87ff7152642836" }
+matte-storage = { git = "https://github.com/RichardDorian/Matte", rev = "9d26d50b364c8ce5f2b861383145aff1a01c936a" }
 # The UI's generated code uses slint directly: the same version as the SDK.
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2"] }
 # Not used directly: loads fontconfig at run time in Slint's font stack
@@ -57,7 +55,7 @@ ureq = { version = "2.12", default-features = false, features = ["tls"] }
 url = "2"
 
 [build-dependencies]
-matte-app-build = { git = "https://github.com/GhadiSaab/tvos", rev = "fa155a6e8f0d9646922fca94df87ff7152642836" }
+matte-app-build = { git = "https://github.com/RichardDorian/Matte", rev = "9d26d50b364c8ce5f2b861383145aff1a01c936a" }
 
 [dev-dependencies]
 png = "0.18"
