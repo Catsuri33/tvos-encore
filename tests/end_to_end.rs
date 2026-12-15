@@ -129,6 +129,8 @@ fn encore_runs_soloist_talks_to_it_and_plays_its_sound() {
     assert_eq!(std::fs::read_to_string(state.join("api-key-stored")).unwrap(), "secret-key-1234");
     let args = std::fs::read_to_string(state.join("args")).unwrap();
     assert!(args.contains("Test TV") && args.contains("127.0.0.1:0") && !args.contains("secret"), "{args}");
+    // At full volume: the TV's is the one that counts.
+    assert!(args.contains("--initial-volume\n100"), "{args}");
     assert!(!std::fs::read_to_string(data.join("soloist.log")).unwrap_or_default().contains("secret"));
 
     // Its WebSocket.

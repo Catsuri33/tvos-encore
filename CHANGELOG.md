@@ -7,6 +7,8 @@
   no longer installs packages.
 - When Soloist doesn't start, the log says why, not that its crash
   reporter can't run in the sandbox.
+- Encore plays at full volume, so the TV's volume is the one that counts:
+  Soloist started at 40 each time, which was close to silent.
 
 ## [0.7.2] - 2026-12-15
 

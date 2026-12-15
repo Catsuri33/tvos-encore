@@ -659,6 +659,9 @@ impl Run {
             .arg("--cache-dir")
             .arg(&p.cache)
             .args(["--cache-size", "300", "--ws", "127.0.0.1:0"])
+            // Soloist starts at 40 otherwise, a sixteenth of the amplitude:
+            // the TV's volume is the one that counts.
+            .args(["--initial-volume", "100"])
             .stdin(Stdio::null())
             .stdout(log.try_clone().map_err(|e| e.to_string())?)
             .stderr(log);
