@@ -15,9 +15,9 @@ cd "$(dirname "$0")/.."
 matte=$(cd "$1" && pwd); libs=$2; key=$3; out=$4
 reference=${5:-ghcr.io/ghadisaab/encore}
 version=$(tools/version.sh)
-tools/payload.sh "$libs" >/dev/null
+arch=$(tools/payload.sh "$libs" | sed -n 's|^dist/payload-\(.*\)\.tar\.zst .*|\1|p')
 rm -rf "$out"
 cargo run -q --manifest-path "$matte/src/Cargo.toml" -p matte-appctl -- \
-    pack manifest.json dist/payload-x86_64 "$out" --tag "$version" --key "$key" \
+    pack "dist/manifest-$arch.json" "dist/payload-$arch" "$out" --tag "$version" --key "$key" \
     --reference "$reference" --banner encore-tile.png
 echo "$out: $reference:$version"

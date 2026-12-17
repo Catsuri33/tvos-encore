@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-17
+
+- Encore runs on ARM64 too: the Raspberry Pi 3, 4 and 5. Each release
+  builds the sandboxed app for x86-64 and ARM64 on their own runners,
+  signs both, and publishes an index of them as `latest`. Matte's App
+  Store installs the one for its box. On ARM64 Encore downloads Spotify's
+  arm64 Soloist.
+- `tools/payload.sh` builds for the machine it runs on (`ENCORE_ARCH`
+  for another) into `dist/payload-<arch>`, with `dist/manifest-<arch>.json`.
+
 ## [0.7.3] - 2026-12-15
 
 - Adding `GhadiSaab/tvos-encore` as a repository in the App Store installs

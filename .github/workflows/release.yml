@@ -4,9 +4,11 @@
 # notes are the tag's section of CHANGELOG.md.
 #
 # The same version sandboxed, too (Matte's docs/apps/oci-publishing.md):
-# tools/payload.sh's payload pushed to ghcr.io/<owner>/encore as an OCI
-# artifact tagged X.Y.Z, signed by digest with cosign, and tagged latest,
-# what Matte's App Store installs for an `oci` entry.
+# tools/payload.sh's payload for x86_64 and aarch64, each built on its own
+# runner, pushed to ghcr.io/<owner>/encore as an OCI artifact tagged
+# X.Y.Z-<arch> and signed by digest with cosign, then an OCI index of both,
+# with their platforms, pushed as X.Y.Z and tagged latest: what Matte's App
+# Store installs for an `oci` entry, picking its box's architecture.
 #
 # Secrets: COSIGN_PRIVATE_KEY and COSIGN_PASSWORD, from
 # `cosign generate-key-pair`. Its public key (cosign.pub here) goes in the
@@ -18,12 +20,24 @@ on:
     tags: ["v*.*.*"]
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+
+# A tag is released once: never cancel a release half-way.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: ubuntu-24.04
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - name: The tag matches the version
@@ -32,18 +46,43 @@ jobs:
       - name: Test
         run: cargo test --locked --workspace
       - name: Package
+        if: matrix.arch == 'x86_64'
         run: tools/package.sh x86_64-unknown-linux-gnu
       - name: The sandboxed payload
         run: |
           sudo apt-get install -y zstd libatomic1
-          tools/payload.sh /lib/x86_64-linux-gnu:/lib64
-      # Third-party actions in the step that holds the signing key are
+          tools/payload.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.arch }}
+          path: |
+            dist/payload-${{ matrix.arch }}.tar.zst
+            dist/manifest-${{ matrix.arch }}.json
+            dist/*.tar.gz
+            dist/*.sha256
+            dist/matte-package.toml
+          retention-days: 1
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      # Third-party actions in the job that holds the signing key are
       # pinned to a commit, never to a tag or branch that could move.
       - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v3.1.3 # the version Matte's tools/cosign-interop.sh passed with
-      - name: Push and sign the sandboxed app, then tag it latest
+      - name: Push and sign each architecture, then the index as latest
         env:
           COSIGN_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
@@ -55,32 +94,52 @@ jobs:
           echo "$GH_TOKEN" | cosign login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           # GHCR shows the description on the package's page; source
           # links the package to this repository.
-          jq -n --arg v "$VERSION" --arg s "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" '{"$manifest": {
+          annotations=$(jq -n --arg v "$VERSION" --arg s "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" '{
             "org.opencontainers.image.title": "Encore",
             "org.opencontainers.image.description": "Encore for Matte: Spotify on the TV, made for the remote",
             "org.opencontainers.image.version": $v,
             "org.opencontainers.image.source": $s,
             "org.opencontainers.image.licenses": "GPL-3.0-or-later"
-          }}' > annotations.json
+          }')
+          echo "$annotations" | jq '{"$manifest": .}' > annotations.json
           cp encore-tile.png dist/banner.png
-          cd dist
-          oras push "$REPO:$VERSION" \
-            --artifact-type application/vnd.matte.app.v1 \
-            --annotation-file ../annotations.json \
-            --config manifest-x86_64.json:application/vnd.matte.app.config.v1+json \
-            payload-x86_64.tar.zst:application/vnd.matte.app.payload.v1.tar+zstd \
-            banner.png:application/vnd.matte.app.banner.v1+png
-          cd ..
-          DIGEST=$(oras resolve "$REPO:$VERSION")
           umask 077
           printf '%s' "$COSIGN_KEY" > cosign.key
-          # All four flags are needed with cosign 3: without
-          # --new-bundle-format=false the box refuses the signature.
-          cosign sign --yes --key cosign.key --tlog-upload=false \
-            --new-bundle-format=false --use-signing-config=false "$REPO@$DIGEST"
+          entries='[]'
+          cd dist
+          for arch in x86_64 aarch64; do
+            case $arch in x86_64) platform=amd64 ;; aarch64) platform=arm64 ;; esac
+            oras push "$REPO:$VERSION-$arch" \
+              --artifact-type application/vnd.matte.app.v1 \
+              --annotation-file ../annotations.json \
+              --config manifest-$arch.json:application/vnd.matte.app.config.v1+json \
+              payload-$arch.tar.zst:application/vnd.matte.app.payload.v1.tar+zstd \
+              banner.png:application/vnd.matte.app.banner.v1+png
+            desc=$(oras manifest fetch --descriptor "$REPO:$VERSION-$arch")
+            # All four flags are needed with cosign 3: without
+            # --new-bundle-format=false the box refuses the signature.
+            cosign sign --yes --key ../cosign.key --tlog-upload=false \
+              --new-bundle-format=false --use-signing-config=false \
+              "$REPO@$(echo "$desc" | jq -r .digest)"
+            entries=$(echo "$entries" | jq --argjson d "$desc" --arg p "$platform" \
+              '. + [{mediaType: $d.mediaType, digest: $d.digest, size: $d.size,
+                     artifactType: "application/vnd.matte.app.v1",
+                     platform: {architecture: $p, os: "linux"}}]')
+            echo "Pushed $REPO:$VERSION-$arch ($(echo "$desc" | jq -r .digest)), signed" >> "$GITHUB_STEP_SUMMARY"
+          done
+          cd ..
           rm -f cosign.key
+          jq -n --argjson m "$entries" --argjson a "$annotations" '{
+            schemaVersion: 2,
+            mediaType: "application/vnd.oci.image.index.v1+json",
+            artifactType: "application/vnd.matte.app.v1",
+            manifests: $m,
+            annotations: $a
+          }' > index.json
+          oras manifest push --media-type application/vnd.oci.image.index.v1+json \
+            "$REPO:$VERSION" index.json
           oras tag "$REPO:$VERSION" latest
-          echo "Pushed $REPO:$VERSION ($DIGEST), signed, tagged latest" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pushed the index $REPO:$VERSION ($(oras resolve "$REPO:$VERSION")), tagged latest" >> "$GITHUB_STEP_SUMMARY"
       - name: Release notes from CHANGELOG.md
         run: |
           version="${GITHUB_REF_NAME#v}"
@@ -96,7 +155,7 @@ jobs:
             echo
             echo "From Matte: **App Store** > Encore > Install."
             echo
-            echo "Sandboxed: \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/encore:$version\`, signed with \`cosign.pub\` in this repository. It needs a Matte with \`org.matte.audio.v1\`."
+            echo "Sandboxed: \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/encore:$version\` for x86-64 and ARM64 (Raspberry Pi), signed with \`cosign.pub\` in this repository. It needs a Matte with \`org.matte.audio.v1\`."
             echo
             echo "By hand: unpack the archive into \`/data/apps/dev.ghadisaab.encore/\` on the box's data partition and restart it."
             echo
