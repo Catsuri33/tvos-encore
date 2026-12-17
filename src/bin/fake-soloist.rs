@@ -4,7 +4,7 @@
 //! whatever `libpulse.so.0` it finds, as Soloist does.
 
 use serde_json::{json, Value};
-use std::ffi::{c_int, c_void};
+use std::ffi::{c_char, c_int, c_void};
 use std::io::Read;
 use std::net::TcpListener;
 use std::path::PathBuf;
@@ -117,11 +117,11 @@ fn tone() {
         let ml_start = f!("pa_threaded_mainloop_start", extern "C" fn(Ptr) -> c_int);
         let lock = f!("pa_threaded_mainloop_lock", extern "C" fn(Ptr));
         let unlock = f!("pa_threaded_mainloop_unlock", extern "C" fn(Ptr));
-        let ctx_new = f!("pa_context_new", extern "C" fn(Ptr, *const i8) -> Ptr);
-        let ctx_connect = f!("pa_context_connect", extern "C" fn(Ptr, *const i8, c_int, Ptr) -> c_int);
+        let ctx_new = f!("pa_context_new", extern "C" fn(Ptr, *const c_char) -> Ptr);
+        let ctx_connect = f!("pa_context_connect", extern "C" fn(Ptr, *const c_char, c_int, Ptr) -> c_int);
         let ctx_state = f!("pa_context_get_state", extern "C" fn(Ptr) -> c_int);
-        let st_new = f!("pa_stream_new", extern "C" fn(Ptr, *const i8, *const [u32; 3], Ptr) -> Ptr);
-        let st_connect = f!("pa_stream_connect_playback", extern "C" fn(Ptr, *const i8, Ptr, c_int, Ptr, Ptr) -> c_int);
+        let st_new = f!("pa_stream_new", extern "C" fn(Ptr, *const c_char, *const [u32; 3], Ptr) -> Ptr);
+        let st_connect = f!("pa_stream_connect_playback", extern "C" fn(Ptr, *const c_char, Ptr, c_int, Ptr, Ptr) -> c_int);
         let st_state = f!("pa_stream_get_state", extern "C" fn(Ptr) -> c_int);
         let writable = f!("pa_stream_writable_size", extern "C" fn(Ptr) -> usize);
         let write = f!("pa_stream_write", extern "C" fn(Ptr, *const c_void, usize, Ptr, i64, c_int) -> c_int);
