@@ -14,7 +14,7 @@ use tvos_encore::spotify::Play;
 use tvos_encore::ws::{self, News};
 
 /// Where the name phones show is kept.
-pub const NAME_KEY: &str = "device-name";
+const NAME_KEY: &str = "device-name";
 
 pub struct Player {
     pub manager: Option<Manager>,
@@ -66,14 +66,32 @@ impl Player {
     }
 }
 
-/// The name phones show: the box's, or "TV". Sandboxed, the hostname is
-/// the container's own ("app"), not the box's.
-pub fn default_name() -> String {
-    std::fs::read_to_string("/proc/sys/kernel/hostname")
-        .ok()
-        .map(|h| h.trim().to_string())
-        .filter(|h| !h.is_empty() && h != "localhost" && h != "(none)" && h != "app")
-        .unwrap_or_else(|| "TV".into())
+/// Matte supplies the display name at launch. Its hostname loses spaces,
+/// case and accents. Older sandboxes have only the placeholder "app".
+fn system_name(display: Option<&str>, hostname: Option<&str>) -> String {
+    display
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .or_else(|| hostname.map(str::trim).filter(|h| !matches!(*h, "" | "localhost" | "(none)" | "app")))
+        .unwrap_or("TV")
+        .to_owned()
+}
+
+fn default_name() -> String {
+    let display = std::env::var("MATTE_DEVICE_NAME").ok();
+    let hostname = std::fs::read_to_string("/proc/sys/kernel/hostname").ok();
+    system_name(display.as_deref(), hostname.as_deref())
+}
+
+pub fn device_name(store: &matte_storage::LocalStorage) -> String {
+    store.get_string(NAME_KEY).ok().flatten().filter(|n| !n.trim().is_empty()).unwrap_or_else(default_name)
+}
+
+fn save_name(store: &matte_storage::LocalStorage, text: &str) -> std::io::Result<()> {
+    match text.trim() {
+        "" => store.remove(NAME_KEY).map(|_| ()),
+        name => store.set(NAME_KEY, name),
+    }
 }
 
 pub fn expiry_text(days: i64) -> String {
@@ -248,10 +266,17 @@ impl Encore {
 
     /// The name phones show, from the keyboard.
     pub fn rename(&mut self, text: &str) {
-        let name = text.trim().to_string();
-        let name = if name.is_empty() { default_name() } else { name };
+        if !text.trim().is_empty() && text.trim() == self.player.device_name {
+            return;
+        }
+        let store = self.app.local_storage();
+        if let Err(err) = save_name(store, text) {
+            log::warn!("encore: could not save the Spotify name: {err}");
+            self.app.flash("Couldn't save the name", Tone::Warning);
+            return;
+        }
+        let name = device_name(store);
         if name != self.player.device_name {
-            let _ = self.app.local_storage().set(NAME_KEY, name.as_bytes());
             self.player.device_name = name.clone();
             self.player.ask(Ask::Rename(name));
         }
@@ -332,5 +357,36 @@ impl Encore {
             self.player.send(Command::AddToQueue(item.uri.clone()));
             self.app.flash(format!("“{}” is up next", item.title), Tone::Success);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spotify_shows_the_matte_name_with_accents_and_spaces() {
+        assert_eq!(system_name(Some("Télé du salon"), Some("tele-du-salon")), "Télé du salon");
+        assert_eq!(system_name(Some("Bedroom TV"), None), "Bedroom TV");
+    }
+
+    #[test]
+    fn older_boxes_fall_back_to_the_hostname_or_tv() {
+        assert_eq!(system_name(Some("  "), Some("living-room\n")), "living-room");
+        for hostname in [None, Some("app"), Some("localhost"), Some("(none)"), Some(" ")] {
+            assert_eq!(system_name(None, hostname), "TV");
+        }
+    }
+
+    #[test]
+    fn clearing_a_custom_name_restores_automatic_naming() {
+        let dir = std::env::temp_dir().join(format!("encore-name-{}", std::process::id()));
+        let store = matte_storage::LocalStorage::new(&dir);
+        save_name(&store, "  My speaker  ").unwrap();
+        assert_eq!(device_name(&store), "My speaker");
+        save_name(&store, " ").unwrap();
+        assert!(!store.contains(NAME_KEY));
+        assert_eq!(device_name(&store), default_name());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

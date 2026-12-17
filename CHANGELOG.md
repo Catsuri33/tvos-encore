@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-17
+
+- Spotify Connect now uses the name you set in Matte under **Settings > System > Name**.
+  Reopen Encore after renaming the TV. Spaces and accents are preserved on supported Matte builds.
+- Existing custom names stay in place. Clear **Name on Spotify** in Encore and save
+  to follow Matte's name again. Older builds still use the hostname or “TV”.
+
 ## [0.7.4] - 2026-12-17
 
 - Encore runs on ARM64 too: the Raspberry Pi 3, 4 and 5. Each release

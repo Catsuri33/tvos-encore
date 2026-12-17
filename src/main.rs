@@ -123,7 +123,7 @@ fn main() {
     ui.set_reduce_motion(app.reduce_motion());
     let data = app.data_dir().to_path_buf();
     let store = app.local_storage();
-    let device_name = store.get_string(player::NAME_KEY).ok().flatten().filter(|n| !n.trim().is_empty()).unwrap_or_else(player::default_name);
+    let device_name = player::device_name(store);
     let recent = store.get_json::<Library>(catalog::RECENT_KEY).ok().flatten().unwrap_or_default();
     let episodes = store.get_json::<tvos_encore::episodes::Episodes>(tvos_encore::episodes::KEY).ok().flatten().unwrap_or_default();
     let history = store.get_json::<Vec<String>>(music::SEARCHES_KEY).ok().flatten().unwrap_or_default();

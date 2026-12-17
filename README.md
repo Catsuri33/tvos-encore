@@ -81,6 +81,15 @@ there: a playlist, an album or a podcast on its page, a song playing.
 Encore also opens `spotify:` URIs and `open.spotify.com` links that
 other apps hand to Matte. Forgetting the account takes the row away.
 
+## Name on Spotify
+
+Encore uses the name from **Matte Settings > System > Name** when it starts.
+After renaming your TV, reopen Encore to see the new name in Spotify Connect.
+Older Matte versions use the hostname when available, otherwise “TV”.
+
+To use a different name just for Spotify, set **Name on Spotify** in Encore's
+settings. Clear the field and save to follow Matte's name again.
+
 ## Setting up
 
 One QR code, scanned once, on Wi-Fi or mobile data, and one Spotify
